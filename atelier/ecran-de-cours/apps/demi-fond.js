@@ -25,7 +25,7 @@ const APP={
      ${P(3,'Étirements actifs-dynamiques','3 min, chaque côté','<p style="color:#5b6470">① j’allonge et je contracte sans bouger 4 s · ② je freine en contractant 4 s · je relâche · ③ 8 s de mouvement.</p>'+grille(DF_ETIR.map(x=>carte(x[2],x[1],['① '+x[3],'② '+x[4],'③ '+x[5]])).join('')))}
      ${P(4,'Renforcement','2 min, 3 au choix','<p>'+liste(DF_WARM[3])+'</p>')}
      ${P(5,'Gammes','3 min, 4 au choix · 20 à 30 m, retour en trottinant',grille(DF_GAMMES.map(x=>carte(x[2],x[1],[x[3],'✓ '+x[4]])).join('')))}
-     ${P('Fin','Obligatoire','','<p>'+liste(DF_WARM[5])+'</p>')}`;
+     ${P('Fin','Obligatoire','','<img src="img/echauffement/gamme-acceleration.jpg" alt="Accélération progressive sur 60 à 80 m" loading="lazy" style="display:block;width:100%;max-width:320px;height:auto;margin:6px 0;border-radius:12px;border:1px solid #e2e8f0"><p>'+liste(DF_WARM[5])+'</p>')}`;
   },
   cote:(b,s,i)=>typeof marcheBloc==='function'?marcheBloc(s,b.k==='ex'&&b.ref?b.ref.i:b.k,i):'',
   schemaDe:e=>{if(!e||!e.sch||!SCH[e.sch])return '';const sp=SCH[e.sch];return `<div class="schema">${piste(sp)}</div><div class="legende-o">${LEGEND}</div>${sp.cap?`<p class="cap">${sp.cap}</p>`:''}`}
