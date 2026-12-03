@@ -20,6 +20,11 @@ const APP={
   urlOutil:id=>APP.old+'#tab-'+id,
   racc:[[/mots|nuage|échelle/i,'nuage','Nuage de mots'],[/défi|10 RM|No REP/i,'defi','Défi 10 RM'],[/mobile|charge max|%/i,'mobiles','Les 3 mobiles'],[/pareur|sécurité|règles/i,'securite','Sécurité'],[/évalu|AFL/i,'evaluation','Évaluation']],
   schemaDe:e=>{if(!e||!e.spec)return '';return schema(e.spec)},
+  /* v6.13 : échauffement affiché comme avant (moteur commun), précédé de la fiche PDF illustrée (la même que dans l'appli élève et l'appli prof) */
+  etapesEchauff(s,b){
+    const brut=String(s.warm||'').replace(/<a [^>]*>.*?<\/a>/g,'').replace(/<[^>]+>/g,'').trim();
+    return `<a href="fiche-echauffement-musculation.pdf" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;min-height:52px;padding:0 18px;margin-top:12px;border-radius:14px;border:2px solid #4d7c0f;background:#fff;color:#4d7c0f;font-weight:700;font-size:18px;text-decoration:none">📄 Fiche échauffement illustrée (PDF)</a><div style="margin-top:14px">${orgHTML(brut)}</div>`;
+  },
   plan(c,id){
     const s=sea(c,id);if(!s)return [];
     let fi=0;
