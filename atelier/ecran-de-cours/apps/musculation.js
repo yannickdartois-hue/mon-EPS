@@ -14,11 +14,11 @@ const APP={
   lienOld:()=>APP.old,
   lireCur(){const j=lire('muTle_jour',-1);return {t:j>=0&&MUSC[j]?MUSC[j].id:''}},
   marquerJour(c,id){const j=MUSC.findIndex(s=>s.id===id);if(j<0)return;ecrire('muTle_jour',j);CUR.t=id},
-  outils:[{"titre":"Pendant le cours","items":[["nuage","Nuage de mots","mots des élèves, échelle commune"],["defi","Défi 10 RM","équipes : kilos + qualité"],["calculette","Calculette","charges de 30 à 80 %"]]},
+  outils:[{"titre":"Pendant le cours","items":[["nuage","Échelle commune","mots de la classe, de léger à maximal"],["calculette","Calculette","charges de 30 à 80 %"]]},
           {"titre":"Repères","items":[["mobiles","Les 3 mobiles","%, séries, rép., ressentis"],["ateliers","Ateliers","consignes, sécurité, matériel"],["securite","Sécurité","règles, angles, respiration"]]},
           {"titre":"Préparer et évaluer","items":[["seances","Les 9 séances","détaillées, imprimables"],["evaluation","Évaluation","AFL1, AFL2, AFL3"],["sources","Sources","Laurent Lecomte, Brzycki, BO 2026"]]}],
   urlOutil:id=>APP.old+'#tab-'+id,
-  racc:[[/mots|nuage|échelle/i,'nuage','Nuage de mots'],[/défi|10 RM|No REP/i,'defi','Défi 10 RM'],[/mobile|charge max|%/i,'mobiles','Les 3 mobiles'],[/pareur|sécurité|règles/i,'securite','Sécurité'],[/évalu|AFL/i,'evaluation','Évaluation']],
+  racc:[[/échelle/i,'nuage','Échelle commune'],[/mobile|charge max|%/i,'mobiles','Les 3 mobiles'],[/pareur|sécurité|règles/i,'securite','Sécurité'],[/évalu|AFL/i,'evaluation','Évaluation']],
   schemaDe:e=>{if(!e||!e.spec)return '';return schema(e.spec)},
   /* v6.13 : échauffement affiché comme avant (moteur commun), précédé de la fiche PDF illustrée (la même que dans l'appli élève et l'appli prof) */
   etapesEchauff(s,b){

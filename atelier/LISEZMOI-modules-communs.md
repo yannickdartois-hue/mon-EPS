@@ -19,10 +19,15 @@ Ensuite : tester les applis modifiées, puis un commit par dépôt. La liste des
 | `applis-eleves/eps-pouls.js` | Prise de pouls assistée | demi-fond, step |
 | `applis-eleves/eps-sifflet.js` | Coup de sifflet + vibration des chronos (1 coup départ / mi-course / reprise, 3 coups fin), question oui/non au premier chrono | demi-fond, step, cross training, musculation, badminton, tennis de table |
 | `applis-eleves/eps-seances.js` | Sélecteur de séance « piste » : bouton compact avec point jaune placé selon la séance / nombre de séances, grande piste cliquable dans « Changer de séance » | demi-fond, Step, cross training, badminton, tennis de table, musculation (élèves) |
-| `ecran-de-cours/commun/eps-aide.js` | Mode d'emploi, lecture facilitée, partager l'appli | élèves + profs |
-| `ecran-de-cours/commun/eps-maj.js` | Bandeau « Nouvelle version » | élèves + profs |
+| `ecran-de-cours/commun/eps-aide.js` | Mode d'emploi, lecture facilitée, partager l'appli (outils prof : « Partager l'appli élève », QR + envoyer / copier le lien, 07/12/2026) | élèves + profs |
+| `ecran-de-cours/commun/eps-maj.js` | Bandeau « Nouvelle version » ; numéro de version en petit dans le coin bas-droit de la barre du haut, partout (pastille flottante seulement sans barre), 07/12/2026 | toutes les applis |
 | `ecran-de-cours/commun/eps-coffre.js` | Sauvegardes protégées par mot de passe | profs |
 | `ecran-de-cours/commun/eps-garde.js` | Rappel de sauvegarde (bandeau rouge) | profs |
 | `ecran-de-cours/commun/eps-demo.js` | Bandeau violet horizontal « 🎭 DÉMO · rien n'est enregistré · Quitter », en haut de la page, dans le flux (26/11/2026 : ne recouvre plus le contenu, sans z-index : les fenêtres de l'appli passent au-dessus ; option `data-dans` pour les applis à en-tête fixe : 800 m, Marche 30') | applis avec mode démo, CCF demi-fond |
 
 Musculation (élève et prof) reçoit les mêmes modules communs que les autres applis (sauf les avatars, non utilisés) depuis le 20/11/2026.
+
+
+## Numéros de version (règle du 07/12/2026)
+
+Toutes les applis sont numérotées en **vX.Y** (nom du cache dans `sw.js`). Petit changement : **+0.1** (v1.9 → v1.10) ; très gros changement : version majeure suivante (v2.0). On demande toujours le numéro à Yannick avant la mise en ligne. Le numéro s'affiche en petit en bas à droite de la barre du haut (`eps-maj.js`). Demi-fond et musculation ont été remis en v1.0 le 07/12/2026 pour suivre la même règle.
