@@ -33,6 +33,8 @@ PROFS = ['gym-prof', 'demi-fond-prof', 'tennis-de-table-prof', 'badminton-prof',
 MODULES = {
     'applis-eleves/eps-code.js':       [f'{r}/eps-code.js' for r in ELEVES + PROFS],
     'applis-eleves/eps-avatars.js':    [f'{r}/eps-avatars.js' for r in ELEVES + PROFS],
+    # aides de cours communes : ✓ Enregistré, découverte guidée, À faire, fin de cours, QR déjà reçu, cours du jour (10/12/2026)
+    'applis-eleves/eps-cours.js':      [f'{r}/eps-cours.js' for r in ELEVES + PROFS],
     'applis-eleves/eps-rappel.js':     [f'{r}/eps-rappel.js' for r in ELEVES],
     'applis-eleves/eps-pouls.js':      ['demi-fond-eleves/eps-pouls.js', 'Carnet-Step-/eps-pouls.js'],
     # sifflet + vibration des chronos élèves (22/11/2026)
