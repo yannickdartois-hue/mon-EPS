@@ -55,6 +55,7 @@ MODULES = {
 # Musculation (20/11/2026) : mêmes modules communs que les autres applis, sauf les avatars (non utilisés)
 for _orig, _copies in {
     'applis-eleves/eps-code.js':           ['musculation-eleves/eps-code.js', 'musculation-prof/eps-code.js'],
+    'applis-eleves/eps-cours.js':          ['musculation-eleves/eps-cours.js', 'musculation-prof/eps-cours.js'],
     'applis-eleves/eps-rappel.js':         ['musculation-eleves/eps-rappel.js'],
     'applis-eleves/eps-pouls.js':          ['musculation-eleves/eps-pouls.js'],
     'ecran-de-cours/commun/eps-aide.js':   ['musculation-eleves/eps-aide.js', 'musculation-prof/eps-aide.js'],
