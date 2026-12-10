@@ -12,6 +12,7 @@
    - EPSCours.dejaVu(app, texte)          : true si ce QR exact a déjà été lu (et traité) aujourd'hui sur cet appareil.
    - EPSCours.retenir(app, texte)         : le retient, une fois traité sans erreur.
    - EPSCours.doublon()                   : 2 bips graves + vibration (QR déjà reçu).
+   - EPSCours.changerClasse(actuelle, o, noms) : élève — QR du jour d'une autre classe : propose de corriger la classe du groupe (si un nom du groupe est dans la liste du QR).
    - EPSCours.carteCours(titre, boutons)  : HTML de la carte « 🔔 Cours du jour » ; boutons = [[attributs, libellé, sous-titre, classe], …].
 */
 (function(){
@@ -65,5 +66,11 @@
     try{navigator.vibrate&&navigator.vibrate([60,80,60])}catch(e){}}
   function carteCours(titre,boutons){style();return '<section class="epsc-cours"><h3>🔔 '+esc(titre)+'</h3><div class="l">'+(boutons||[]).map(function(b,i){
     return '<button type="button" '+b[0]+' class="'+(b[3]||'')+'"><span><b>'+'①②③④'[i]+'</b> '+b[1]+'</span>'+(b[2]?'<small>'+esc(b[2])+'</small>':'')+'</button>'}).join('')+'</div></section>'}
-  window.EPSCours={enregistre:enregistre,aFaire:aFaire,decouverte:decouverte,finCours:finCours,rappel:rappel,dejaVu:dejaVu,retenir:retenir,doublon:doublon,carteCours:carteCours};
+  /* 10/12/2026 : groupe inscrit dans la mauvaise classe — le QR du jour d'une autre classe propose de corriger la classe du groupe.
+     Accepté seulement si au moins un nom du groupe est dans la liste de la classe du QR (o.l) ; toutes les saisies sont gardées. */
+  function nrm(t){return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'')}
+  function changerClasse(actuelle,o,noms){try{if(!o||!o.c||!actuelle||nrm(actuelle)===nrm(o.c))return false;
+    if(Array.isArray(o.l)&&o.l.length){var L=o.l.map(nrm);if(!(noms||[]).some(function(n){return L.indexOf(nrm(n))>=0}))return false}
+    return confirm('Ton groupe est inscrit en « '+actuelle+' », mais ce QR est celui de la classe « '+o.c+' ».\n\nTu t’es trompé de classe à l’inscription ? Touche OK pour passer ton groupe en « '+o.c+' ». Toutes vos saisies sont gardées.')}catch(e){return false}}
+  window.EPSCours={enregistre:enregistre,aFaire:aFaire,decouverte:decouverte,finCours:finCours,rappel:rappel,dejaVu:dejaVu,retenir:retenir,doublon:doublon,carteCours:carteCours,changerClasse:changerClasse};
 })();
