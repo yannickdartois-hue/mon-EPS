@@ -29,6 +29,11 @@ Ensuite : tester les applis modifiées, puis un commit par dépôt. La liste des
 Musculation (élève et prof) reçoit les mêmes modules communs que les autres applis (sauf les avatars, non utilisés) depuis le 20/11/2026.
 
 
-## Numéros de version (règle du 07/12/2026)
+## Numéros de version (règle du 10/12/2026, remplace celle du 07/12/2026)
 
-Toutes les applis sont numérotées en **vX.Y** (nom du cache dans `sw.js`). Petit changement : **+0.1** (v1.9 → v1.10) ; très gros changement : version majeure suivante (v2.0). On demande toujours le numéro à Yannick avant la mise en ligne. Le numéro s'affiche en petit en bas à droite de la barre du haut (`eps-maj.js`). Demi-fond et musculation ont été remis en v1.0 le 07/12/2026 pour suivre la même règle.
+Toutes les applis sont numérotées en **vX.YZ** (nom du cache dans `sw.js`), lu comme un nombre décimal :
+- **petit changement : +0,01** (v1.61 → v1.62) ;
+- **changement moyen : +0,1** (v1.62 → v1.72) ;
+- **changement radical : +1** (v1.72 → v2.0).
+
+On demande toujours le numéro à Yannick avant la mise en ligne. Le numéro s'affiche dans une pastille posée sur le bas du bouton « ? » (`eps-maj.js`). Les numéros en place le 10/12/2026 sont gardés et lus en décimal (v1.6 = 1,60 → petit changement v1.61 ; v1.29 → v1.30).
