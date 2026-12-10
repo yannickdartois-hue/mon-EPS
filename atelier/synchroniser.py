@@ -35,6 +35,8 @@ MODULES = {
     'applis-eleves/eps-avatars.js':    [f'{r}/eps-avatars.js' for r in ELEVES + PROFS],
     # aides de cours communes : ✓ Enregistré, découverte guidée, À faire, fin de cours, QR déjà reçu, cours du jour (10/12/2026)
     'applis-eleves/eps-cours.js':      [f'{r}/eps-cours.js' for r in ELEVES + PROFS],
+    # lecteur de QR renforcé : décodeur du téléphone, caméra HD, conseils, secours dans le lecteur (11/12/2026)
+    'applis-eleves/eps-lecteur.js':    [f'{r}/eps-lecteur.js' for r in ELEVES + PROFS] + ['musculation-eleves/eps-lecteur.js', 'musculation-prof/eps-lecteur.js'],
     'applis-eleves/eps-rappel.js':     [f'{r}/eps-rappel.js' for r in ELEVES],
     'applis-eleves/eps-pouls.js':      ['demi-fond-eleves/eps-pouls.js', 'Carnet-Step-/eps-pouls.js'],
     # sifflet + vibration des chronos élèves (22/11/2026)
