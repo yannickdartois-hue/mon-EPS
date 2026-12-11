@@ -95,6 +95,14 @@ textarea{resize:vertical;min-height:76px}
 .tbtn.active{background:var(--primary);color:#fff;border-color:var(--primary)}
 .prog-wrap{background:var(--border);border-radius:4px;height:5px;margin-top:6px;overflow:hidden}
 .prog-fill{background:var(--green);height:100%;border-radius:4px;transition:width .4s}
+.tour-blk{border:1.5px solid var(--border);border-radius:12px;padding:8px 10px 6px;margin:12px 0;background:var(--surface,#fff)}
+.tour-blk.done{opacity:.7}
+.tour-hd{display:flex;justify-content:space-between;align-items:baseline;font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1.25rem;text-transform:uppercase;letter-spacing:.05em;padding:2px 2px 6px;border-bottom:2px solid var(--border)}
+.tour-time{color:var(--accent);font-size:1.15rem}
+.gym-hd{font-weight:800;font-size:.95rem;margin:8px 2px 2px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+.gym-arb{font-weight:500;font-size:.85rem;color:var(--text-light)}
+.tour-blk .mteams{font-size:1.02rem}
+.terr-num{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:.95rem;background:var(--surface2);border-radius:6px;padding:3px 8px;flex-shrink:0;white-space:nowrap}
 .slot-lbl{font-family:'Rajdhani',sans-serif;font-size:.76rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text-light);padding:7px 0 2px;border-top:1px dashed var(--border);margin:9px 0 3px;display:flex;align-items:center;gap:7px}
 .match-row{display:flex;align-items:center;gap:7px;padding:8px 10px;border-radius:7px;margin-bottom:2px;transition:background .1s}
 .match-row:hover{background:var(--surface2)}
@@ -228,7 +236,7 @@ nav button.complete .snum::after{content:'✓'}
 </head>
 <body>
 <header>
-  <span>🏆</span><h1>Tournoi EPS</h1><span style="font-size:.7rem;opacity:.7;margin-left:6px">V1</span>
+  <span>🏆</span><h1>Tournoi EPS</h1><span style="font-size:.7rem;opacity:.7;margin-left:6px">V1.1</span>
   <span class="hpill" id="sportLabel">–</span>
   <div class="hsp"></div>
   <span id="timerBadge"></span>&nbsp;
@@ -255,6 +263,7 @@ nav button.complete .snum::after{content:'✓'}
       <div id="trQRmsg" style="font-size:.74rem;color:var(--text-light);margin:4px 0"></div>
       <textarea id="trCode" readonly style="width:100%;height:70px;font-size:.7rem" onclick="this.select()"></textarea>
       <button class="btn btn-primary btn-sm" onclick="trCopy()">📋 Copier le code</button>
+      <div style="font-size:.74rem;color:var(--text-light);margin-top:6px;text-align:left;line-height:1.4"><strong>Par message :</strong> Copier le code → Messages → coller et envoyer. Sur l'autre tablette : appui long sur le message → Copier → ③ coller → Importer. (Il faut du réseau.)</div>
     </div>
 
     <div style="font-weight:700;font-size:.85rem;margin:18px 0 4px">③ Recevoir un code</div>
@@ -901,8 +910,15 @@ function renderMatchesP2(){
 }
 function buildFilter(cid,matches,pfx){
   const c=document.getElementById(cid);if(!c)return;
-  const ts=[...new Set(matches.map(m=>m.terrain))].sort();
   const active=pfx==='T1'?S.fT1:S.fP2;
+  if(isGymMode(pfx)){
+    const gyms=[...new Set(matches.map(gymOf))];
+    const a=gyms.includes(active)?active:'all';
+    c.innerHTML=`<button class="tbtn ${a==='all'?'active':''}" onclick="setF('${pfx}','all')">Les deux gymnases</button>`
+      +gyms.map(g=>`<button class="tbtn ${a===g?'active':''}" onclick="setF('${pfx}','${esc(g)}')">🏟️ ${esc(g)}</button>`).join('');
+    return;
+  }
+  const ts=[...new Set(matches.map(m=>m.terrain))].sort();
   c.innerHTML=`<button class="tbtn ${active==='all'?'active':''}" onclick="setF('${pfx}','all')">Tous</button>`
     +ts.map(t=>`<button class="tbtn ${active===t?'active':''}" onclick="setF('${pfx}','${t}')">${esc(t)}</button>`).join('');
 }
@@ -912,8 +928,7 @@ function buildSavedMatchRow(m,col,pfx){
   const t1=getT(m.t1),t2=getT(m.t2);
   const draw=m.s1===m.s2;
   return`<div class="match-row" id="mr_${m.id}">
-    <span class="mt">${m.time}</span><span class="mtr">${esc(m.terrain)}</span>
-    <span class="mpb" style="background:${col}">${esc(m.poule).replace('Poule ','P')}</span>
+    ${rowHead(m,col)}
     <span class="mteams">${esc(t1.name)}${m.forfait?'<span class="forfait-badge">F</span>':''} <span class="vs">vs</span> ${esc(t2.name)}${arbHTML(m)}</span>
     <span class="sdone${draw?' draw':''}">${m.s1} – ${m.s2}</span>
     <button class="btn-icon no-print" onclick="unsaveMatch('${m.id}','${pfx}')">✏️</button>
@@ -923,16 +938,14 @@ function buildSavedMatchRow(m,col,pfx){
 function buildUnsavedMatchRow(m,col,pfx){
   if(pfx==='P2'&&(!m.t1||!m.t2)){
     return`<div class="match-row" id="mr_${m.id}" style="opacity:.62">
-    <span class="mt">${m.time}</span><span class="mtr">${esc(m.terrain)}</span>
-    <span class="mpb" style="background:${col}">${esc(m.poule)}</span>
+    ${rowHead(m,col)}
     <span class="mteams">${esc(noelLabel(m.src1))} <span class="vs">vs</span> ${esc(noelLabel(m.src2))}<br><small style="color:var(--text-light)">⏳ En attente des matchs précédents</small></span>
   </div>`;
   }
   const t1=getT(m.t1),t2=getT(m.t2);
   const opts=scoreOpts(m.s1,m.s2);
   return`<div class="match-row" id="mr_${m.id}">
-    <span class="mt">${m.time}</span><span class="mtr">${esc(m.terrain)}</span>
-    <span class="mpb" style="background:${col}">${esc(m.poule).replace('Poule ','P')}</span>
+    ${rowHead(m,col)}
     <span class="mteams">${esc(t1.name)} <span class="vs">vs</span> ${esc(t2.name)}${arbHTML(m)}</span>
     <div class="sw">
       <select class="score-sel" id="sv1_${m.id}" onchange="setMatchScore('${m.id}','${pfx}',1,this.value)">${opts[0]}</select>
@@ -949,7 +962,43 @@ function buildUnsavedMatchRow(m,col,pfx){
   </div>`;
 }
 
+// ── Affichage « organisateur » : un bloc par tour, puis par gymnase, terrains numérotés.
+let _compact=false;
+const gymOf=m=>String(m.terrain||'').replace(/\s+\d+$/,'');
+const terrNum=m=>(String(m.terrain||'').match(/(\d+)$/)||[])[1]||'';
+function terrLbl(t){return (S.cfg.parallel||S.p2Mode==='noel')?String(t).replace(/\s+(\d+)$/,' – T$1'):t;}
+function isGymMode(pfx){return(pfx==='T1'&&S.cfg.parallel)||(pfx==='P2'&&S.p2Mode==='noel');}
+function rowHead(m,col){
+  if(_compact)return`<span class="terr-num">Terrain ${terrNum(m)}</span>${m.key?`<span class="mpb" style="background:${col}">${esc(m.poule)}</span>`:''}`;
+  return`<span class="mt">${m.time}</span><span class="mtr">${esc(m.terrain)}</span>
+    <span class="mpb" style="background:${col}">${esc(m.poule).replace('Poule ','P')}</span>`;
+}
+function buildGymMatchesHTML(matches,filter,pfx){
+  const gyms=[...new Set(matches.map(gymOf))];
+  const fl=(filter==='all'||!gyms.includes(filter))?matches:matches.filter(m=>gymOf(m)===filter);
+  if(!fl.length)return'<div class="empty">Aucun match.</div>';
+  const slots=[...new Set(matches.map(m=>m.slotMin))].sort((a,b)=>a-b);
+  let h='';_compact=true;
+  try{
+    slots.forEach((sm,si)=>{
+      const inSlot=fl.filter(m=>m.slotMin===sm);if(!inSlot.length)return;
+      const done=inSlot.every(m=>m.saved);
+      const f=inSlot[0];
+      const title=pfx==='T1'?`Tour ${f.round||si+1}`:(f.key==='F'?'Finale':`Tour ${si+1}`);
+      h+=`<div class="tour-blk${done?' done':''}"><div class="tour-hd"><span>${title}${done?' ✓':''}</span><span class="tour-time">${f.time}</span></div>`;
+      gyms.forEach(g=>{
+        const ms=inSlot.filter(m=>gymOf(m)===g).sort((a,b)=>terrNum(a)-terrNum(b));if(!ms.length)return;
+        const arb=pfx==='T1'&&ms[0].arb?`<span class="gym-arb">🟨 Au repos, arbitre : <strong>${esc(getT(ms[0].arb).name)}</strong></span>`:'';
+        h+=`<div class="gym-hd">🏟️ ${esc(g)}${arb}</div>`;
+        ms.forEach(m=>{const col=PC[m.pouleIdx%PC.length];h+=m.saved?buildSavedMatchRow(m,col,pfx):buildUnsavedMatchRow(m,col,pfx);});
+      });
+      h+=`</div>`;
+    });
+  }finally{_compact=false;}
+  return h;
+}
 function buildMatchesHTML(matches,filter,pfx){
+  if(isGymMode(pfx))return buildGymMatchesHTML(matches,filter,pfx);
   const fl=filter==='all'?matches:matches.filter(m=>m.terrain===filter);
   if(!fl.length)return'<div class="empty">Aucun match.</div>';
   let h='',lastSlot=null;
@@ -962,7 +1011,7 @@ function buildMatchesHTML(matches,filter,pfx){
 }
 
 function arbHTML(m){
-  if(!m.arb)return'';
+  if(!m.arb||_compact)return'';
   return`<br><small style="color:var(--text-light)">🟨 Arbitre : ${esc(getT(m.arb).name)}</small>`;
 }
 function scoreOpts(v1,v2){
@@ -1657,7 +1706,7 @@ function renderPlanning(){
   // Fix #6 : tri horaire numérique
   const slots=[...new Set(allM.map(m=>m.time))].sort((a,b)=>t2m(a)-t2m(b));
   let h=`<div style="overflow-x:auto"><table class="ptbl"><thead><tr><th>Horaire</th>`;
-  terrains.forEach(t=>{h+=`<th>${esc(t)}</th>`;});
+  terrains.forEach(t=>{h+=`<th>${esc(terrLbl(t))}</th>`;});
   h+=`</tr></thead><tbody>`;
   slots.forEach(slot=>{
     const now=new Date();
@@ -1898,7 +1947,7 @@ function renderChronos(){
     const nextMatch=allM.find(m=>m.terrain===terrain&&!m.saved);
     const matchLabel=nextMatch?`${getT(nextMatch.t1).name} vs ${getT(nextMatch.t2).name}`:'–';
     h+=`<div class="chrono-card ${stateClass}" id="ch_${terrain}">
-      <div class="chrono-label">⏱ ${terrain}</div>
+      <div class="chrono-label">⏱ ${esc(terrLbl(terrain))}</div>
       <div class="chrono-time" id="cht_${terrain}">${fmtTime(remaining)}</div>
       <div class="chrono-match">${esc(matchLabel)}</div>
       <div style="background:var(--border);border-radius:3px;height:4px;margin-bottom:8px;overflow:hidden">
@@ -2023,6 +2072,11 @@ function checkTabComplete(tabIdx){
 // Un « code » est du texte : TEPS1.<base64(JSON)>. Deux types : configuration (équipes, poules)
 // et scores (résultats d'une ou plusieurs poules). Rien ne transite par le réseau.
 let _trStream=null,_trRaf=0;
+function cfgHash(){
+  const str=S.matchesT1.map(m=>m.id+'|'+m.t1+'|'+m.t2).join(';')+'#'+S.teams.map(t=>t.id+t.name).join(';');
+  let h=5381;for(let i=0;i<str.length;i++)h=((h*33)^str.charCodeAt(i))>>>0;
+  return h.toString(36);
+}
 function trEncode(o){return'TEPS1.'+btoa(unescape(encodeURIComponent(JSON.stringify(o))));}
 function trDecode(txt){
   const i=String(txt).indexOf('TEPS1.');
@@ -2055,7 +2109,8 @@ function trShow(kind){
     if(!idx.length){alert('Coche au moins une poule.');return;}
     const ms=S.matchesT1.filter(m=>idx.includes(m.pouleIdx)&&m.saved);
     if(!ms.length){alert('Aucun score enregistré dans ces poules.');return;}
-    payload={t:'scores',n:S.teams.length,m:ms.map(m=>[m.id,m.t1,m.t2,m.s1,m.s2,m.forfait?1:0])};
+    // Format court : numéro du match:score (les deux tablettes ont le même planning, vérifié par l'empreinte h)
+    payload={t:'s',h:cfgHash(),m:ms.map(m=>`${m.id.replace('T1_','')}:${m.s1}-${m.s2}${m.forfait?'f':''}`).join(',')};
   }
   const code=trEncode(payload);
   document.getElementById('trOut').style.display='block';
@@ -2063,8 +2118,8 @@ function trShow(kind){
   const q=document.getElementById('trQR');q.innerHTML='';
   const qm=document.getElementById('trQRmsg');
   if(code.length<=1400&&typeof QRCode!=='undefined'){
-    try{new QRCode(q,{text:code,width:240,height:240,correctLevel:QRCode.CorrectLevel.L});
-      qm.textContent=kind==='scores'?`${payload.m.length} score(s) dans ce code.`:'Scanne ce QR sur l\'autre tablette (③ Scanner un QR).';}
+    try{new QRCode(q,{text:code,width:300,height:300,correctLevel:code.length<=600?QRCode.CorrectLevel.M:QRCode.CorrectLevel.L});
+      qm.textContent=kind==='scores'?`${payload.m.split(',').length} score(s) dans ce code. Scanne ce QR avec l'autre tablette (③), ou copie le code pour l'envoyer par message.`:'Scanne ce QR sur l\'autre tablette (③ Scanner un QR), ou copie le code pour l\'envoyer par message.';}
     catch(e){qm.textContent='QR trop dense : utilise le code texte ci-dessous.';}
   }else qm.textContent=typeof QRCode==='undefined'?'QR indisponible (bibliothèque non chargée) : copie le code texte ci-dessous.':'Code trop long pour un QR : copie le code texte ci-dessous.';
 }
@@ -2081,6 +2136,13 @@ function trImport(){
   catch(e){msg.innerHTML=`<span style="color:var(--red)">⚠️ ${esc(e.message)}</span>`;return;}
   if(o.t==='cfg')trApplyCfg(o,msg);
   else if(o.t==='scores')trApplyScores(o,msg);
+  else if(o.t==='s'){
+    if(!S.matchesT1.length){msg.innerHTML='<span style="color:var(--red)">⚠️ Cette tablette n\'a pas encore la configuration. Importe d\'abord le code de configuration (①).</span>';return;}
+    if(o.h!==cfgHash()){msg.innerHTML='<span style="color:var(--red)">⚠️ Les deux tablettes n\'ont pas la même configuration (équipes, poules ou planning différents). Rien n\'a été importé.</span>';return;}
+    const list=String(o.m).split(',').filter(Boolean).map(x=>{const r=x.match(/^(\d+):(\d+)-(\d+)(f?)$/);if(!r)return null;
+      const m=S.matchesT1.find(y=>y.id==='T1_'+r[1]);return m?[m.id,m.t1,m.t2,+r[2],+r[3],r[4]?1:0]:['?'];});
+    trApplyScores({n:S.teams.length,m:list.filter(Boolean)},msg);
+  }
   else msg.innerHTML='<span style="color:var(--red)">⚠️ Type de code inconnu.</span>';
 }
 function trApplyCfg(o,msg){
