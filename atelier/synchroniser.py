@@ -40,6 +40,9 @@ MODULES = {
     'applis-eleves/eps-rappel.js':     [f'{r}/eps-rappel.js' for r in ELEVES],
     # code secret à 4 chiffres : 4 cases centrées, validation au 4e chiffre (12/12/2026)
     'applis-eleves/eps-pin.js':        [f'{r}/eps-pin.js' for r in ELEVES] + ['musculation-eleves/eps-pin.js'],
+    # élève virtuel : contrôle d'affichage sur téléphone, lancé par GitHub à chaque mise en ligne (12/12/2026)
+    'applis-eleves/tests/eps-verif.js':      [f'{r}/tests/eps-verif.js' for r in ('musculation-eleves', 'demi-fond-eleves', 'gym-eleves')],
+    'applis-eleves/tests/eleve-virtuel.yml': [f'{r}/.github/workflows/eleve-virtuel.yml' for r in ('musculation-eleves', 'demi-fond-eleves', 'gym-eleves')],
     'applis-eleves/eps-pouls.js':      ['demi-fond-eleves/eps-pouls.js', 'Carnet-Step-/eps-pouls.js'],
     # sifflet + vibration des chronos élèves (22/11/2026)
     'applis-eleves/eps-sifflet.js':    [f'{r}/eps-sifflet.js' for r in ['demi-fond-eleves', 'Carnet-Step-', 'cross-training-eleves', 'tennis-de-table-eleves', 'badminton-eleves', 'musculation-eleves']],
