@@ -57,11 +57,12 @@
     if(document.getElementById('eps-conf')||!document.body)return;
     var st=document.createElement('style');st.id='eps-conf-style';
     st.textContent='#eps-conf{text-align:center;padding:18px 12px 22px;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;clear:both}'+
+      '#eps-auteur{color:#5b6470;display:inline-block;padding:2px 6px 0}'+
       '#eps-conf a{color:#5b6470;text-decoration:underline;text-underline-offset:2px;display:inline-block;padding:8px 6px}'+
       '@media print{#eps-conf{display:none}}';
     document.head.appendChild(st);
     var d=document.createElement('div');d.id='eps-conf';
-    d.innerHTML='<a href="'+URL_CONF+'" target="_blank" rel="noopener">Confidentialité</a>';
+    d.innerHTML='<span id="eps-auteur">© Yannick Dartois · Tous droits réservés</span><br>'+'<a href="'+URL_CONF+'" target="_blank" rel="noopener">Confidentialité</a>';
     document.body.appendChild(d);
     d.style.display='none';   /* invisible tant qu'on n'a pas choisi sa place */
     addEventListener('resize',caler);setTimeout(function(){d.style.display='';placer()},1200);
@@ -84,7 +85,7 @@
       var c=getComputedStyle(e);if(!/(auto|scroll)/.test(c.overflowY))return;
       var r=e.getBoundingClientRect();var a=r.width*r.height;if(r.width>innerWidth*0.6&&r.height>innerHeight*0.4&&a>aire){aire=a;best=e;}
     });
-    if(!best||best===document.body&&getComputedStyle(document.body).overflowY==='visible'){d.parentNode&&d.parentNode.removeChild(d);return;}   /* pas de place : pas de lien */
+    if(!best||best===document.body&&getComputedStyle(document.body).overflowY==='visible'){document.body.appendChild(d);d.style.paddingTop='8px';caler();return;}   /* pas de place : le lien (et la mention ©) restent en bas de page, quitte à défiler un peu (12/12/2026) */
     zone=best;if(zone!==document.body)zone.appendChild(d);d.style.paddingBottom='22px';
     new MutationObserver(function(){if(!zone.contains(d))zone.appendChild(d);else if(zone.lastElementChild!==d)zone.appendChild(d);}).observe(zone,{childList:true});
   }
