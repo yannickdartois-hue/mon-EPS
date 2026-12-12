@@ -38,6 +38,8 @@ MODULES = {
     # lecteur de QR renforcé : décodeur du téléphone, caméra HD, conseils, secours dans le lecteur (11/12/2026)
     'applis-eleves/eps-lecteur.js':    [f'{r}/eps-lecteur.js' for r in ELEVES + PROFS] + ['musculation-eleves/eps-lecteur.js', 'musculation-prof/eps-lecteur.js'],
     'applis-eleves/eps-rappel.js':     [f'{r}/eps-rappel.js' for r in ELEVES],
+    # code secret à 4 chiffres : 4 cases centrées, validation au 4e chiffre (12/12/2026)
+    'applis-eleves/eps-pin.js':        [f'{r}/eps-pin.js' for r in ELEVES] + ['musculation-eleves/eps-pin.js'],
     'applis-eleves/eps-pouls.js':      ['demi-fond-eleves/eps-pouls.js', 'Carnet-Step-/eps-pouls.js'],
     # sifflet + vibration des chronos élèves (22/11/2026)
     'applis-eleves/eps-sifflet.js':    [f'{r}/eps-sifflet.js' for r in ['demi-fond-eleves', 'Carnet-Step-', 'cross-training-eleves', 'tennis-de-table-eleves', 'badminton-eleves', 'musculation-eleves']],
