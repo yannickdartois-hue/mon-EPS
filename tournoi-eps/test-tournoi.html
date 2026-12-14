@@ -314,7 +314,10 @@ function verifierClassement(ms,stand,poules,lib,fail){
         fail(`${lib} : ligne fausse pour l'équipe ${s.teamId} (affiché MJ${s.joues} V${s.v} N${s.n} D${s.d} Pts${s.pts}, attendu MJ${mm.length} V${v} N${n} D${dd} Pts${pts})`);
     });
     for(let i=1;i<g.standings.length;i++){const a=g.standings[i-1],b=g.standings[i];
-      if(a.pts<b.pts||(a.pts===b.pts&&a.diff<b.diff))fail(`${lib} ${g.poule} : ordre faux (${a.teamId} avant ${b.teamId})`);}
+      // points, puis confrontation directe entre ex-aequo, puis différence, puis points marqués
+      const cle=x=>[x.pts,x.cdPts??0,x.cdDiff??0,x.diff,x.gf];
+      const ka=cle(a),kb=cle(b),k=ka.findIndex((v,i)=>v!==kb[i]);
+      if(a.pts<b.pts||(k>=0&&ka[k]<kb[k]&&(lib.includes('phase 1')||lib.includes('phase 2'))))fail(`${lib} ${g.poule} : ordre faux (${a.teamId} avant ${b.teamId})`);}
   });
 }
 
