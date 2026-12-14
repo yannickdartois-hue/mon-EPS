@@ -242,7 +242,7 @@ nav button.complete .snum::after{content:'✓'}
 </head>
 <body>
 <header>
-  <span>🏆</span><h1>Tournoi EPS</h1><span style="font-size:.7rem;opacity:.7;margin-left:6px">V1.3</span>
+  <span>🏆</span><h1>Tournoi EPS</h1><span style="font-size:.7rem;opacity:.7;margin-left:6px">V1.4</span>
   <span class="hpill" id="sportLabel">–</span>
   <div class="hsp"></div>
   <span id="timerBadge"></span>&nbsp;
@@ -731,8 +731,14 @@ function genTournoi(){
   if(!S.pouleCfgs||S.pouleCfgs.length!==nbP)renderPouleCfg();
   const totalCfg=S.pouleCfgs.reduce((s,c)=>s+(+c.size),0);
   if(totalCfg!==teams.length){
-    alert(`Total des tailles (${totalCfg}) ≠ nombre d'équipes (${teams.length}).\nAjuste les tailles.`);
-    return;
+    // équipes absentes ou en plus : on propose de répartir automatiquement (mêmes poules, tailles équilibrées)
+    const nb=S.pouleCfgs.length,base=Math.floor(teams.length/nb),extra=teams.length%nb;
+    const tailles=S.pouleCfgs.map((_,i)=>base+(i<extra?1:0));
+    if(tailles.some(t=>t<2)||!confirm(`Les poules prévoient ${totalCfg} équipes, mais ${teams.length} sont saisies.\n\nRépartir automatiquement : ${S.pouleCfgs.map((c,i)=>`${c.name} ${tailles[i]}`).join(' + ')} ?`)){
+      alert(`Total des tailles (${totalCfg}) ≠ nombre d'équipes (${teams.length}).\nAjuste les tailles.`);
+      return;
+    }
+    S.pouleCfgs.forEach((c,i)=>c.size=tailles[i]);renderPouleCfg();
   }
   // Fix #12 : stocker matchDuration comme nombre
   S.cfg={nbTerrains:nbT,nbPoules:nbP,startTime:st,matchDuration:+md,breakDuration:+bd,sport:sp,parallel:!!document.getElementById('parallelChk').checked};
@@ -794,11 +800,19 @@ function presetNoel(){
   set('nbTerrains',3);set('nbPoules',2);
   set('startTime','09:15');set('matchDuration',10);set('breakDuration',3);
   document.getElementById('parallelChk').checked=true;
+  // nombre d'équipes présentes : celles déjà saisies, sinon on le demande (14 par défaut)
+  const deja=S.teams.filter(t=>t.name.trim()!=='').length;
+  let n=deja>=4?deja:parseInt(prompt('Combien d\'équipes présentes ? (14 au complet)','14'),10);
+  if(!(n>=4&&n<=16))n=14;
+  const a=Math.ceil(n/2),b=n-a;
   S.pouleCfgs=null;renderPouleCfg();
-  S.pouleCfgs[0].name='Alauze';S.pouleCfgs[0].size=7;
-  S.pouleCfgs[1].name='Lefur';S.pouleCfgs[1].size=7;
+  S.pouleCfgs[0].name='Alauze';S.pouleCfgs[0].size=a;
+  S.pouleCfgs[1].name='Lefur';S.pouleCfgs[1].size=b;
   renderPouleCfg();save();
-  alert('Préréglage appliqué : 2 poules de 7 (Alauze / Lefur), 3 terrains par gymnase, départ 9h15, matchs de 10 min + 3 min de rotation.\nIl reste à saisir les 14 équipes.');
+  const noel=a>=5&&a<=7&&b>=5&&b<=7;
+  alert(`Préréglage appliqué pour ${n} équipes : Alauze ${a} + Lefur ${b}, 3 terrains par gymnase, départ 9h15, matchs de 10 min + 3 min de rotation.`+
+    (deja>=4?'':`\nIl reste à saisir les ${n} équipes.`)+
+    (noel?'\nPhase 2 : format « Volley de Noël » disponible.':'\n⚠️ Avec moins de 10 équipes, le format « Volley de Noël » ne sera pas proposé en phase 2 : prends « Élimination directe » (avec consolante).'));
 }
 
 // ═══════════════════════════════════════════════ POULES BUILDER
@@ -962,7 +976,7 @@ function buildUnsavedMatchRow(m,col,pfx){
   </div>`;
   }
   const t1=getT(m.t1),t2=getT(m.t2);
-  const opts=scoreOpts(m.s1,m.s2);
+  const opts=scoreOpts(scoreChoisi(m,1),scoreChoisi(m,2));
   return`<div class="match-row" id="mr_${m.id}">
     ${rowHead(m,col)}
     <span class="mteams">${esc(t1.name)} <span class="vs">vs</span> ${esc(t2.name)}${m.rematch?' <span style="color:var(--orange);font-weight:700" title="Ces deux équipes se sont déjà rencontrées">⚠ revanche</span>':''}${arbHTML(m)}</span>
@@ -1033,15 +1047,24 @@ function arbHTML(m){
   if(!m.arb||_compact)return'';
   return`<br><small style="color:var(--text-light)">🟨 Arbitre : ${esc(getT(m.arb).name)}</small>`;
 }
+// v1/v2 = '' : score pas encore choisi → « – » affiché, la validation est refusée tant qu'il reste un « – ».
 function scoreOpts(v1,v2){
-  let o1='',o2='';
-  for(let i=0;i<=28;i++){o1+=`<option${i===+v1?' selected':''}>${i}</option>`;o2+=`<option${i===+v2?' selected':''}>${i}</option>`;}
+  const vide=v=>v===''||v===null||v===undefined;
+  let o1=`<option value=""${vide(v1)?' selected':''}>–</option>`,o2=`<option value=""${vide(v2)?' selected':''}>–</option>`;
+  for(let i=0;i<=28;i++){o1+=`<option${!vide(v1)&&i===+v1?' selected':''}>${i}</option>`;o2+=`<option${!vide(v2)&&i===+v2?' selected':''}>${i}</option>`;}
   return[o1,o2];
+}
+const scoreChoisi=(m,k)=>m['c'+k]?m['s'+k]:'';
+function scoresManquants(e1,e2){
+  if((e1&&e1.value==='')||(e2&&e2.value==='')){alert('Choisis les deux scores avant de valider (un menu affiche encore « – »).');return true;}
+  return false;
 }
 function setMatchScore(id,pfx,which,val){
   const ms=pfx==='T1'?S.matchesT1:S.matchesP2;
   const m=ms.find(x=>x.id===id);if(!m)return;
+  if(val===''){m['c'+which]=false;save();return;}
   if(which===1)m.s1=+val;else m.s2=+val;
+  m['c'+which]=true;
   save();
 }
 function saveMatch(id,pfx){
@@ -1050,13 +1073,14 @@ function saveMatch(id,pfx){
   // Lire les selects DOM pour s'assurer d'avoir la valeur courante
   const s1=document.getElementById(`sv1_${id}`);
   const s2=document.getElementById(`sv2_${id}`);
+  if(scoresManquants(s1,s2))return;
   if(s1)m.s1=+s1.value;
   if(s2)m.s2=+s2.value;
   if(pfx==='P2'&&m.ko&&m.s1===m.s2){alert('Pas de match nul en phase finale : un des deux doit gagner.');return;}
   m.saved=true;
   if(pfx==='P2'&&S.p2Mode==='noel')resolveNoel();
   save();
-  if(pfx==='T1'){renderMatchesT1();updateLiveStand();checkTabComplete(2);}
+  if(pfx==='T1'){renderMatchesT1();updateLiveStand();checkTabComplete(2);majClassementT1();}
   else{renderMatchesP2();checkTabComplete(5);}
   setTimeout(()=>{const r=document.getElementById(`mr_${id}`);if(r){r.classList.add('flash');setTimeout(()=>r.classList.remove('flash'),1300);}},30);
 }
@@ -1071,7 +1095,7 @@ function unsaveMatch(id,pfx){
   if(m)m.saved=false;
   if(pfx==='P2'&&S.p2Mode==='noel')resolveNoel();
   save();
-  if(pfx==='T1')renderMatchesT1();else renderMatchesP2();
+  if(pfx==='T1'){renderMatchesT1();majClassementT1(true);}else renderMatchesP2();
 }
 function updProg(pfx){
   const ms=pfx==='T1'?S.matchesT1:S.matchesP2;
@@ -1102,6 +1126,22 @@ function computeStandings(matches,poules){
   }));
 }
 
+// Après tout changement d'un score de poule : si le classement a déjà été calculé, on le tient à jour.
+// Phase 2 pas encore générée → mise à jour directe. Phase 2 déjà générée → elle a été faite avec l'ancien
+// classement : on ne touche à rien (des matchs ont pu être joués) mais on prévient si l'ordre a changé.
+function majClassementT1(silencieux){
+  if(!S.standT1||!S.standT1.length)return;
+  const neuf=computeStandings(S.matchesT1,S.poulesT1);
+  const ordre=st=>st.map(g=>g.standings.map(x=>x.teamId).join(',')).join('|');
+  const p2Genere=(S.matchesP2&&S.matchesP2.length)||S.bracket;
+  if(!p2Genere){S.standT1=neuf;save();renderStandT1();renderP2Setup();return;}
+  if(!silencieux&&ordre(neuf)!==ordre(S.standT1)){
+    const chg=[];
+    neuf.forEach((g,gi)=>g.standings.forEach((x,i)=>{const av=S.standT1[gi].standings.findIndex(y=>y.teamId===x.teamId);if(av!==i)chg.push(`${getT(x.teamId).name} : ${av+1}e → ${i+1}e (${g.poule})`);}));
+    alert('⚠️ Ce score change le classement des poules :\n'+chg.slice(0,6).join('\n')+(chg.length>6?'\n…':'')+
+      '\n\nLa phase 2 a été générée avec l\'ancien classement et n\'est pas modifiée.\nSi aucun match de phase 2 n\'a commencé, refais « Classement » puis « Générer la phase 2 ».');
+  }
+}
 function doStandings1(){
   S.standT1=computeStandings(S.matchesT1,S.poulesT1);save();
   renderStandT1();enableTabs([3,4,8]);renderP2Setup();goTab(3);
@@ -1550,6 +1590,7 @@ function propagateBracket(){
 // ═══════════════════════════════════════════════ BRACKET SCORES
 function saveBK(id){
   const m=findBKMatch(id);if(!m)return;
+  if(scoresManquants(document.getElementById(`bksv1_${id}`),document.getElementById(`bksv2_${id}`)))return;
   const s1=+(document.getElementById(`bksv1_${id}`)?.value??m.s1);
   const s2=+(document.getElementById(`bksv2_${id}`)?.value??m.s2);
   if(s1===s2){alert('Pas d\'égalité en phase éliminatoire.');return;}
@@ -1572,6 +1613,7 @@ function unsaveBK(id){
 }
 function saveCN(id){
   const m=S.bracket?.consolante?.find(x=>x.id===id);if(!m)return;
+  if(scoresManquants(document.getElementById(`cnsv1_${id}`),document.getElementById(`cnsv2_${id}`)))return;
   m.s1=+(document.getElementById(`cnsv1_${id}`)?.value??m.s1);
   m.s2=+(document.getElementById(`cnsv2_${id}`)?.value??m.s2);
   m.saved=true;m.winner=m.s1>=m.s2?m.t1:m.t2;save();renderBracket();
@@ -1657,7 +1699,7 @@ function buildBracketMatchHTML(m){
       <div class="bm-team ${m.winner===m.t1?'winner':'loser'}">${esc(t1.name)}<span class="bm-score">${m.s1}</span></div>
       <div class="bm-team ${m.winner===m.t2?'winner':'loser'}">${esc(t2.name)}<span class="bm-score">${m.s2}</span></div></div>`;
   }
-  const o=scoreOpts(m.s1,m.s2);
+  const o=scoreOpts(scoreChoisi(m,1),scoreChoisi(m,2));
   return`<div class="bracket-match" id="mr_${m.id}">
     <div class="bm-label"><span class="bm-time">${m.time}</span> ${esc(m.terrain)}</div>
     <div class="bm-team"><span style="flex:1">${esc(t1.name)}</span>
@@ -1670,7 +1712,8 @@ function buildBracketMatchHTML(m){
 }
 function setBKScore(id,which,val){
   const m=findBKMatch(id);if(!m)return;
-  if(which===1)m.s1=+val;else m.s2=+val;save();
+  if(val===''){m['c'+which]=false;save();return;}
+  if(which===1)m.s1=+val;else m.s2=+val;m['c'+which]=true;save();
 }
 function buildInlineMatchHTML(m){
   const t1=m.t1?getT(m.t1):null,t2=m.t2?getT(m.t2):null;
@@ -1682,7 +1725,7 @@ function buildInlineMatchHTML(m){
       <span class="sdone">${m.s1} – ${m.s2}</span>
       <button class="btn-icon" onclick="unsaveCN('${m.id}')">✏️</button></div>`;
   }
-  const o=scoreOpts(m.s1,m.s2);
+  const o=scoreOpts(scoreChoisi(m,1),scoreChoisi(m,2));
   return`<div class="match-row" id="mr_${m.id}">
     <span class="mt">${m.time}</span><span class="mtr">${esc(m.terrain)}</span>
     <span class="mteams">${esc(t1.name)} <span class="vs">vs</span> ${esc(t2.name)}</span>
@@ -1695,7 +1738,8 @@ function buildInlineMatchHTML(m){
 }
 function setCNScore(id,which,val){
   const m=S.bracket?.consolante?.find(x=>x.id===id);if(!m)return;
-  if(which===1)m.s1=+val;else m.s2=+val;save();
+  if(val===''){m['c'+which]=false;save();return;}
+  if(which===1)m.s1=+val;else m.s2=+val;m['c'+which]=true;save();
 }
 
 // ═══════════════════════════════════════════════ RÉSULTATS
@@ -2002,7 +2046,7 @@ function saveForfait(id,pfx,forfaitTeam){
   m.saved=true;
   if(pfx==='P2'&&S.p2Mode==='noel')resolveNoel();
   save();
-  if(pfx==='T1'){renderMatchesT1();updateLiveStand();}else renderMatchesP2();
+  if(pfx==='T1'){renderMatchesT1();updateLiveStand();majClassementT1();}else renderMatchesP2();
   checkTabComplete(pfx==='T1'?2:5);
 }
 
@@ -2312,7 +2356,7 @@ function trApplyScores(o,msg){
     }
     m.s1=s1;m.s2=s2;m.saved=true;if(f)m.forfait=true;ok++;
   });
-  save();renderMatchesT1();updateLiveStand();checkTabComplete(2);
+  save();renderMatchesT1();updateLiveStand();checkTabComplete(2);if(ok)majClassementT1();
   let h=`<span style="color:var(--green)">✓ ${ok} score(s) importé(s)</span>`;
   if(same)h+=` · ${same} déjà identique(s)`;
   if(bad)h+=`<br><span style="color:var(--red)">⚠️ ${bad} match(s) ignoré(s) : configuration différente entre les tablettes.</span>`;

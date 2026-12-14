@@ -150,6 +150,12 @@ async function jouerTournoi(w,sizes,mode,seed,parallel){
 
     // 3. Saisie de chaque score par les menus de l'appli
     E(`S.fT1='all';renderMatchesT1()`);
+    // un score laissé à « – » doit être refusé
+    {const m0=st.matchesT1[0],e1=d.getElementById('sv1_'+m0.id),e2=d.getElementById('sv2_'+m0.id);
+     if(e1&&e2){e1.value='7';e2.value='';const nA=alerts.length;E(`saveMatch(${JSON.stringify(m0.id)},'T1')`);
+       if(S().matchesT1.find(x=>x.id===m0.id).saved)fail('Phase 1 : un match a été validé avec un score encore à « – »');
+       else if(alerts.length===nA)fail('Phase 1 : validation avec « – » refusée sans message');
+       alerts.splice(nA);}}
     // l'appli redessine la liste après chaque validation : pas de redessin en plus ici (mémoire)
     for(const m of st.matchesT1.slice()){
       const a=Math.floor(rnd()*26),b=rnd()<0.08?a:Math.floor(rnd()*26);
