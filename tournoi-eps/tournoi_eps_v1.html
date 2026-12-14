@@ -232,6 +232,11 @@ nav button.complete .snum::after{content:'✓'}
 .sbb{width:44px;height:48px;border-radius:10px;border:1.5px solid var(--border);background:var(--surface2);font-size:1.5rem;font-weight:700;line-height:1;color:var(--text);cursor:pointer;touch-action:manipulation;padding:0}
 .sbn{min-width:58px;height:48px;border-radius:10px;border:2px solid var(--accent);background:var(--surface);font-family:'Rajdhani',sans-serif;font-size:1.7rem;font-weight:700;color:var(--text);cursor:pointer;touch-action:manipulation;padding:0 6px}
 .sbn.vide{color:var(--text-light);border-style:dashed;border-color:var(--text-light)}
+/* Une couleur par équipe : nom et score de la même couleur (équipe 1 bleu, équipe 2 orange) */
+.eq1{color:#1d4ed8}.eq2{color:#c2410c}
+.sbx.c1 .sbn{border-color:#1d4ed8;color:#1d4ed8}.sbx.c1 .sbb{background:#eff6ff;border-color:#bfdbfe;color:#1d4ed8}
+.sbx.c2 .sbn{border-color:#c2410c;color:#c2410c}.sbx.c2 .sbb{background:#fff7ed;border-color:#fed7aa;color:#c2410c}
+.sbx.c1 .sbn.vide{border-color:#93c5fd;color:#93c5fd}.sbx.c2 .sbn.vide{border-color:#fdba74;color:#fdba74}
 .sw{flex-wrap:wrap;justify-content:flex-end}
 .sw .btn-green{min-width:54px;min-height:48px;font-size:1.2rem}
 .fen-fond{position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:1000;display:flex;align-items:center;justify-content:center;padding:12px}
@@ -314,7 +319,7 @@ nav button.complete .snum::after{content:'✓'}
 </head>
 <body>
 <header>
-  <span>🏆</span><h1>Tournoi EPS</h1><span style="font-size:.7rem;opacity:.7;margin-left:6px">V2.0</span>
+  <span>🏆</span><h1>Tournoi EPS</h1><span style="font-size:.7rem;opacity:.7;margin-left:6px">V2.01</span>
   <span class="hpill" id="sportLabel">–</span>
   <div class="hsp"></div>
   <span id="timerBadge"></span>&nbsp;
@@ -1148,7 +1153,7 @@ function buildUnsavedMatchRow(m,col,pfx){
   const t1=getT(m.t1),t2=getT(m.t2);
   return`<div class="match-row" id="mr_${m.id}">
     ${rowHead(m,col)}
-    <span class="mteams">${esc(t1.name)} <span class="vs">vs</span> ${esc(t2.name)}${m.rematch?' <span style="color:var(--orange);font-weight:700" title="Ces deux équipes se sont déjà rencontrées">⚠ revanche</span>':''}${arbHTML(m)}</span>
+    <span class="mteams"><span class="eq1">${esc(t1.name)}</span> <span class="vs">vs</span> <span class="eq2">${esc(t2.name)}</span>${m.rematch?' <span style="color:var(--orange);font-weight:700" title="Ces deux équipes se sont déjà rencontrées">⚠ revanche</span>':''}${arbHTML(m)}</span>
     <div class="sw">
       ${scoreBox('sv1_'+m.id,scoreChoisi(m,1),v=>setMatchScore(m.id,pfx,1,v))}
       <span class="ssep">–</span>
@@ -1223,7 +1228,8 @@ const _sbSet={};
 function scoreBox(inputId,val,set){
   _sbSet[inputId]=set;
   const vide=val===''||val===null||val===undefined;
-  return`<span class="sbx"><button type="button" class="sbb" onclick="sbPas('${inputId}',-1)" aria-label="moins un">−</button><button type="button" class="sbn${vide?' vide':''}" id="${inputId}_n" onclick="sbGrille('${inputId}')" aria-label="choisir le score">${vide?'–':val}</button><button type="button" class="sbb" onclick="sbPas('${inputId}',1)" aria-label="plus un">+</button><input type="hidden" id="${inputId}" value="${vide?'':val}"></span>`;
+  const cote=/^(sv|bksv|cnsv)2_/.test(inputId)?'c2':'c1';
+  return`<span class="sbx ${cote}"><button type="button" class="sbb" onclick="sbPas('${inputId}',-1)" aria-label="moins un">−</button><button type="button" class="sbn${vide?' vide':''}" id="${inputId}_n" onclick="sbGrille('${inputId}')" aria-label="choisir le score">${vide?'–':val}</button><button type="button" class="sbb" onclick="sbPas('${inputId}',1)" aria-label="plus un">+</button><input type="hidden" id="${inputId}" value="${vide?'':val}"></span>`;
 }
 function sbFixer(inputId,v){
   const el=document.getElementById(inputId);if(!el)return;
@@ -1990,9 +1996,9 @@ function buildBracketMatchHTML(m){
   }
   return`<div class="bracket-match" id="mr_${m.id}">
     <div class="bm-label"><span class="bm-time">${m.time}</span> ${esc(m.terrain)}</div>
-    <div class="bm-team"><span style="flex:1">${esc(t1.name)}</span>
+    <div class="bm-team"><span class="eq1" style="flex:1">${esc(t1.name)}</span>
       ${scoreBox('bksv1_'+m.id,scoreChoisi(m,1),v=>setBKScore(m.id,1,v))}</div>
-    <div class="bm-team"><span style="flex:1">${esc(t2.name)}</span>
+    <div class="bm-team"><span class="eq2" style="flex:1">${esc(t2.name)}</span>
       ${scoreBox('bksv2_'+m.id,scoreChoisi(m,2),v=>setBKScore(m.id,2,v))}</div>
     <div style="padding:4px 8px;background:var(--surface2);border-top:1px solid var(--border)">
       <button class="btn btn-green btn-xs" style="width:100%" onclick="saveBK('${m.id}')">✓ Valider</button>
@@ -2015,7 +2021,7 @@ function buildInlineMatchHTML(m){
   }
   return`<div class="match-row" id="mr_${m.id}">
     <span class="mt">${m.time}</span><span class="mtr">${esc(m.terrain)}</span>
-    <span class="mteams">${esc(t1.name)} <span class="vs">vs</span> ${esc(t2.name)}</span>
+    <span class="mteams"><span class="eq1">${esc(t1.name)}</span> <span class="vs">vs</span> <span class="eq2">${esc(t2.name)}</span></span>
     <div class="sw">
       ${scoreBox('cnsv1_'+m.id,scoreChoisi(m,1),v=>setCNScore(m.id,1,v))}
       <span class="ssep">–</span>
