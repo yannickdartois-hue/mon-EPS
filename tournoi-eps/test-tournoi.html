@@ -71,10 +71,16 @@
 <script>
 'use strict';
 const APP='tournoi_eps_v1.html';
-const SIZES=[[7,7],[7,6],[6,6],[6,5],[5,5]];
+// Répartition en poules d'un effectif : poules équilibrées de 'max' équipes au plus
+function decouper(n,max){const nb=Math.max(1,Math.ceil(n/max)),b=Math.floor(n/nb),x=n%nb;return Array.from({length:nb},(_,i)=>b+(i<x?1:0));}
+const NOMS_GYM=['Alauze','Lefur','Gym 3','Gym 4','Gym 5'];
 const MODES=[['noel','Volley de Noël'],['poules','Poules homogènes'],['crossed','Tableau croisé'],['elim','Élimination directe'],['hybrid','Hybride']];
 const $=id=>document.getElementById(id);
-$('sizes').innerHTML='<b>Effectifs (2 poules) :</b> '+SIZES.map(([a,b],i)=>`<label><input type="checkbox" class="sz" value="${i}" checked> ${a+b} (${a}+${b})</label>`).join('');
+$('sizes').innerHTML=`<b>Effectifs :</b> <label>de <input type="number" id="nmin" min="4" max="24" value="4"></label><label>à <input type="number" id="nmax" min="4" max="24" value="24"> équipes</label><label>poules de <input type="number" id="pmax" min="3" max="8" value="7"> équipes au plus</label><div class="small" id="apercu"></div>`;
+function effectifs(){const a=Math.max(4,+$('nmin').value||4),b=Math.min(24,Math.max(a,+$('nmax').value||a)),m=Math.min(8,Math.max(3,+$('pmax').value||7));
+  const l=[];for(let n=a;n<=b;n++)l.push(decouper(n,m));return l;}
+function apercu(){$('apercu').textContent='Poules testées : '+effectifs().map(z=>z.join('+')).join(' · ');}
+['nmin','nmax','pmax'].forEach(id=>$(id).addEventListener('input',apercu));apercu();
 $('modes').innerHTML='<b>Formats :</b> '+MODES.map(([k,n])=>`<label><input type="checkbox" class="md" value="${k}" checked> ${n}</label>`).join('');
 
 // ─── Hasard reproductible
@@ -82,7 +88,13 @@ function prng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.
 
 // ─── Cadre isolé : la vraie appli, sans écriture dans le stockage
 function ouvrirAppli(){
-  return new Promise((ok,ko)=>{
+  return new Promise(async(ok,ko)=>{
+    // vider complètement le tournoi précédent avant d'en ouvrir un autre (sinon la mémoire s'accumule)
+    for(const old of $('frameBox').querySelectorAll('iframe')){
+      try{const ow=old.contentWindow;ow.eval('S=null');ow.document.body.innerHTML='';}catch(e){}
+      await new Promise(r=>{old.onload=r;old.src='about:blank';setTimeout(r,300);});
+      old.remove();
+    }
     $('frameBox').innerHTML='';
     const f=document.createElement('iframe');
     f.style.width='1100px';f.style.height='800px';
@@ -115,7 +127,7 @@ async function jouerTournoi(w,sizes,mode,seed,parallel){
   const d=w.document;
   const pick=a=>a[Math.floor(rnd()*a.length)];
   const fail=m=>{errs.push(m);};
-  const nb=sizes[0]+sizes[1];
+  const nb=sizes.reduce((a,b)=>a+b,0);
   try{
     // 1. Configuration comme à l'écran
     E(`S={teams:[],cfg:{},pouleCfgs:[],poulesT1:[],matchesT1:[],standT1:[],p2Mode:null,p2Config:{},poulesP2:[],matchesP2:[],standP2:[],bracket:null,fT1:'all',fP2:'all',chronoStates:{}};_tid=0;`);
@@ -124,7 +136,8 @@ async function jouerTournoi(w,sizes,mode,seed,parallel){
     set('nbTerrains',3);set('nbPoules',2);set('startTime','09:15');set('matchDuration',10);set('breakDuration',3);
     d.getElementById('parallelChk').checked=parallel;
     E('S.pouleCfgs=null;renderPouleCfg()');
-    E(`S.pouleCfgs[0].name='Alauze';S.pouleCfgs[0].size=${sizes[0]};S.pouleCfgs[1].name='Lefur';S.pouleCfgs[1].size=${sizes[1]};`);
+    set('nbPoules',sizes.length);E('S.pouleCfgs=null;renderPouleCfg()');
+    sizes.forEach((z,i)=>E(`S.pouleCfgs[${i}].name=${JSON.stringify(NOMS_GYM[i]||'Poule '+(i+1))};S.pouleCfgs[${i}].size=${z};`));
     for(let i=1;i<=nb;i++)E(`addTeam('Équipe ${i}',${rnd()<0.3?1:2})`);
     E('genTournoi()');
     E('validateRepartition()');
@@ -137,8 +150,8 @@ async function jouerTournoi(w,sizes,mode,seed,parallel){
 
     // 3. Saisie de chaque score par les menus de l'appli
     E(`S.fT1='all';renderMatchesT1()`);
+    // l'appli redessine la liste après chaque validation : pas de redessin en plus ici (mémoire)
     for(const m of st.matchesT1.slice()){
-      E(`renderMatchesT1()`);
       const a=Math.floor(rnd()*26),b=rnd()<0.08?a:Math.floor(rnd()*26);
       const s1=d.getElementById('sv1_'+m.id),s2=d.getElementById('sv2_'+m.id);
       if(!s1||!s2){fail(`Phase 1 : pas de menus de score pour ${m.id} (${m.terrain} ${m.time})`);continue;}
@@ -182,7 +195,6 @@ async function jouerTournoi(w,sizes,mode,seed,parallel){
           const e1=d.getElementById('bksv1_'+m.id),e2=d.getElementById('bksv2_'+m.id);
           if(!e1||!e2){fail(`Phase 2 : menus absents pour ${m.id}`);continue;}
           e1.value=a;e2.value=b;E(`saveBK(${JSON.stringify(m.id)})`);joue=true;
-          E('renderScoresP2()');
         }
         const cn=(s.bracket.consolante||[]).filter(m=>!m.saved&&m.t1&&m.t2);
         for(const m of cn){
@@ -190,12 +202,11 @@ async function jouerTournoi(w,sizes,mode,seed,parallel){
           const e1=d.getElementById('cnsv1_'+m.id),e2=d.getElementById('cnsv2_'+m.id);
           if(!e1||!e2){fail(`Consolante : menus absents pour ${m.id}`);continue;}
           e1.value=a;e2.value=b;E(`saveCN(${JSON.stringify(m.id)})`);joue=true;
-          E('renderScoresP2()');
         }
       }
       const p2=S().matchesP2.filter(m=>!m.saved&&m.t1&&m.t2).sort((x,y)=>x.slotMin-y.slotMin);
+      if(p2.length)E(`S.fP2='all';renderMatchesP2()`);
       for(const m of p2){
-        E(`S.fP2='all';renderMatchesP2()`);
         const [a,b]=m.ko?scoreKO(rnd):[Math.floor(rnd()*26),Math.floor(rnd()*26)];
         const e1=d.getElementById('sv1_'+m.id),e2=d.getElementById('sv2_'+m.id);
         if(!e1||!e2){fail(`Phase 2 : menus absents pour ${m.key||m.id} (${m.terrain} ${m.time})`);continue;}
@@ -305,25 +316,27 @@ function verifierClassement(ms,stand,poules,lib,fail){
 let stopper=false;
 $('stop').onclick=()=>{stopper=true;};
 $('go').onclick=async()=>{
-  const sizes=[...document.querySelectorAll('.sz:checked')].map(c=>SIZES[+c.value]);
+  const sizes=effectifs();
   const modes=[...document.querySelectorAll('.md:checked')].map(c=>c.value);
   const runs=Math.max(1,Math.min(200,+$('runs').value||1));
   const parallel=$('parallel').checked;
   if(!sizes.length||!modes.length)return;
   stopper=false;$('go').disabled=true;$('stop').disabled=false;$('res').innerHTML='';$('verdict').innerHTML='';
   const total=sizes.length*modes.length*runs;let fait=0,nbKO=0,nbWarn=0;
-  $('status').textContent='Chargement de l\'appli…';
-  let w;
-  try{w=await ouvrirAppli();}catch(e){$('status').textContent='Impossible d\'ouvrir l\'appli : '+e;$('go').disabled=false;return;}
   outer:
   for(const sz of sizes)for(const mode of modes){
     const bilan={ko:0,warn:new Map(),errs:new Map(),indispo:null,graine:null,cfg:null};
     for(let r=0;r<runs;r++){
       if(stopper)break outer;
-      const seed=1000*(sz[0]*10+sz[1])+r+1;
-      $('status').textContent=`${sz[0]+sz[1]} équipes (${sz[0]}+${sz[1]}) · ${MODES.find(m=>m[0]===mode)[1]} · tournoi ${r+1}/${runs}`;
-      await new Promise(res=>setTimeout(res,0));
+      const tot=sz.reduce((a,b)=>a+b,0);
+      const seed=100000*tot+1000*sz.length+r+1;
+      $('status').textContent=`${tot} équipes (${sz.join('+')}) · ${MODES.find(m=>m[0]===mode)[1]} · tournoi ${r+1}/${runs}`;
+      let w;
+      // appli rechargée à neuf pour chaque tournoi (pas d'accumulation en mémoire d'un tournoi à l'autre)
+      try{w=await ouvrirAppli();}catch(e){$('status').textContent='Impossible d\'ouvrir l\'appli : '+e;$('go').disabled=false;return;}
       const out=await jouerTournoi(w,sz,mode,seed,parallel);
+      w=null;if(typeof window.gc==='function')window.gc();   // nettoyage mémoire quand le navigateur l'autorise
+      await new Promise(res=>setTimeout(res,30));
       fait++;$('prog').style.width=Math.round(fait/total*100)+'%';
       if(out.indispo){bilan.indispo=out.indispo;fait+=runs-r-1;break;}
       if(out.errs.length){bilan.ko++;if(bilan.graine===null){bilan.graine=seed;bilan.cfg=out.cfgTxt;}
@@ -339,7 +352,7 @@ $('go').onclick=async()=>{
     if(bilan.errs.size)detail+=lst(bilan.errs,'ko')+`<div class="small">Rejouer : graine ${bilan.graine}${bilan.cfg?' · options '+esc(bilan.cfg):''}</div>`;
     if(bilan.warn.size)detail+=lst(bilan.warn,'warn');
     const tr=document.createElement('tr');
-    tr.innerHTML=`<td>${sz[0]+sz[1]} (${sz[0]}+${sz[1]})</td><td>${MODES.find(m=>m[0]===mode)[1]}</td><td>${etat}</td><td>${detail||'<span class="small">RAS</span>'}</td>`;
+    tr.innerHTML=`<td>${sz.reduce((a,b)=>a+b,0)} (${sz.join('+')})</td><td>${MODES.find(m=>m[0]===mode)[1]}</td><td>${etat}</td><td>${detail||'<span class="small">RAS</span>'}</td>`;
     $('res').appendChild(tr);
   }
   $('go').disabled=false;$('stop').disabled=true;
