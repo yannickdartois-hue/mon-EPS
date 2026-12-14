@@ -4,6 +4,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Tournoi EPS">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1b2a4a">
 
 <style>
 :root {
@@ -179,3 +181,5 @@ h1 span {
 
   <p class="hint">Fonctionne sans connexion internet · Données sauvegardées localement<br>Pour l'ajouter à l'écran d'accueil : Safari → Partager → Sur l'écran d'accueil</p>
 </div>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
+<script src="eps-maj.js" data-installer="non"></script>

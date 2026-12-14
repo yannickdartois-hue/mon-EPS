@@ -9,6 +9,14 @@
      commerciale, totale ou partielle, est interdite sans autorisation écrite de l'auteur. Voir LICENSE.
      Empreinte : YD-EPS-mon-EPS -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-32.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tournoi EPS">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#1b2a4a">
 <title>Tournoi EPS</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -319,12 +327,13 @@ nav button.complete .snum::after{content:'✓'}
 </head>
 <body>
 <header>
-  <span>🏆</span><h1>Tournoi EPS</h1><span style="font-size:.7rem;opacity:.7;margin-left:6px">V2.01</span>
+  <span>🏆</span><h1>Tournoi EPS</h1>
   <span class="hpill" id="sportLabel">–</span>
   <div class="hsp"></div>
   <span id="timerBadge"></span>&nbsp;
   <span id="progBadge"></span>&nbsp;
-  <button class="btn btn-sm no-print" style="background:rgba(255,255,255,.15);color:#fff;padding:5px 10px;font-size:.72rem" onclick="choisirEcran()" title="Écran public (vidéoprojecteur)">📺 Écran</button>
+  <button class="btn btn-sm no-print" style="background:rgba(255,255,255,.15);color:#fff;padding:5px 10px;font-size:.72rem" onclick="partagerAppli()" title="Partager l'appli (QR code, lien)">📲 Partager</button>
+  <button class="btn btn-sm no-print" style="background:rgba(255,255,255,.15);color:#fff;padding:5px 10px;font-size:.72rem;margin-left:6px" onclick="choisirEcran()" title="Écran public (vidéoprojecteur)">📺 Écran</button>
   <button class="btn btn-sm no-print" style="background:rgba(255,255,255,.15);color:#fff;padding:5px 10px;font-size:.72rem;margin-left:6px" onclick="showQR()" title="Partager via QR code">📱 QR</button>
   <button class="btn btn-sm no-print" style="background:rgba(255,255,255,.15);color:#fff;padding:5px 10px;font-size:.72rem;margin-left:6px" onclick="openTransfer()" title="Transfert entre tablettes">🔄 Transfert</button>
 </header>
@@ -2824,6 +2833,27 @@ function updTimer(){
 // saisis dans la fenêtre principale du même navigateur (événement « storage »).
 const MODE_ECRAN=new URLSearchParams(location.search).has('ecran');
 const _ec={i:0,pause:false,timer:null,horloge:null,duree:12000};
+// Partager l'appli (et non le tournoi en cours, qui passe par « QR » ou « Transfert »)
+const URL_APPLI='https://yannickdartois-hue.github.io/mon-EPS/tournoi-eps/tournoi_eps_v1.html';
+function partagerAppli(){
+  ouvrirFenetre(`<h3>📲 Partager l'appli</h3>
+    <div style="font-size:.9rem;color:var(--text-light);margin-bottom:10px">À scanner avec l'appareil photo d'une autre tablette ou d'un téléphone. Seule l'appli est partagée, pas le tournoi en cours (pour ça : « 📱 QR » ou « 🔄 Transfert »).</div>
+    <div id="qrAppli" style="display:flex;justify-content:center;margin:6px 0 10px"></div>
+    <div style="font-size:.8rem;word-break:break-all;text-align:center;color:var(--text-light)">${URL_APPLI}</div>
+    <div class="fen-btns">
+      ${navigator.share?'<button class="btn btn-primary" onclick="envoyerLienAppli()">📤 Envoyer le lien</button>':''}
+      <button class="btn btn-outline" onclick="copierLienAppli(this)">📋 Copier le lien</button>
+      <button class="btn btn-outline" onclick="fermerFenetre()">Fermer</button></div>
+    <div style="font-size:.8rem;color:var(--text-light);margin-top:10px">Pour l'installer : sur iPad / iPhone, bouton Partager ⬆ de Safari puis « Sur l'écran d'accueil » ; sur Android, menu ⋮ puis « Installer l'appli ».</div>`);
+  try{new QRCode(document.getElementById('qrAppli'),{text:URL_APPLI,width:220,height:220,colorDark:'#1b2a4a',colorLight:'#ffffff'});}
+  catch(e){document.getElementById('qrAppli').textContent='(QR code indisponible hors ligne)';}
+}
+function envoyerLienAppli(){navigator.share({title:'Tournoi EPS',text:'Appli Tournoi EPS',url:URL_APPLI}).catch(()=>{});}
+function copierLienAppli(b){
+  const ok=()=>{b.textContent='✓ Lien copié';setTimeout(()=>b.textContent='📋 Copier le lien',2000);};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(URL_APPLI).then(ok,()=>prompt('Copie ce lien :',URL_APPLI));
+  else prompt('Copie ce lien :',URL_APPLI);
+}
 function choisirEcran(){
   ouvrirFenetre(`<h3>📺 Écran public</h3>
     <div style="font-size:.9rem;color:var(--text-light);margin-bottom:10px">Matchs en cours sur chaque terrain, classements, phase 2 et résultats, en boucle et en grand.</div>
@@ -3006,8 +3036,11 @@ if(MODE_ECRAN){
   window.addEventListener('storage',e=>{if(e.key===LS_KEY)ecranRendre();});
 }else if(!loadFromURL())load();
 renderArchives();
+window.addEventListener('eps-avant-maj',()=>{try{if(!MODE_ECRAN)save();}catch(e){}});
 updTimer();
 </script>
 <div id="eps-auteur-pied" style="text-align:center;padding:14px 12px calc(96px + env(safe-area-inset-bottom));font:13px/1.4 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#5b6470;clear:both">© Yannick Dartois · Tous droits réservés</div>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:'&&!new URLSearchParams(location.search).has('banc-essai')){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
+<script src="eps-maj.js"></script>
 </body>
 </html>
