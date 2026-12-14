@@ -247,6 +247,46 @@ nav button.complete .snum::after{content:'✓'}
 .fp-tbl .cpt{display:inline-flex;align-items:center;gap:6px}
 .fp-tbl .cpt button{width:40px;height:40px;border-radius:9px;border:1.5px solid var(--border);background:var(--surface2);font-size:1.2rem;font-weight:700;cursor:pointer}
 .fp-tbl .cpt b{min-width:30px;text-align:center;font-family:'Rajdhani',sans-serif;font-size:1.3rem}
+/* ── Écran public : plein écran, lisible à 10 m ── */
+.ecran{position:fixed;inset:0;z-index:3000;background:#f3f5f8;color:#1c2128;display:flex;flex-direction:column;font-family:'Barlow',system-ui,sans-serif;font-size:clamp(16px,1.9vw,38px)}
+.ec-haut{display:flex;align-items:center;gap:.8em;padding:.45em .9em;background:#1b2a4a;color:#fff}
+.ec-haut h2{margin:0;font-family:'Rajdhani',sans-serif;font-size:1.5em;letter-spacing:.02em;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ec-heure{font-family:'Rajdhani',sans-serif;font-size:1.6em;font-weight:700}
+.ec-prog{font-size:.8em;opacity:.85}
+.ec-titre{font-family:'Rajdhani',sans-serif;font-size:1.7em;font-weight:700;margin:.35em .6em .2em;color:#1b2a4a;text-transform:uppercase;letter-spacing:.03em}
+.ec-corps{flex:1;overflow:hidden;padding:0 .6em .4em}
+.ec-grille{display:grid;gap:.5em;height:100%}
+.ec-carte{background:#fff;border:2px solid #dde2e8;border-radius:16px;padding:.45em .65em;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.ec-carte h3{margin:0 0 .25em;font-family:'Rajdhani',sans-serif;font-size:1.15em;color:#5b6470;text-transform:uppercase;letter-spacing:.04em}
+.ec-match{font-size:1.25em;font-weight:700;line-height:1.2}
+.ec-match .vs{font-weight:400;color:#5b6470;font-size:.75em}
+.ec-meta{font-size:.78em;color:#5b6470;margin-top:.15em}
+.ec-suite{font-size:.85em;color:#5b6470;margin-top:auto;padding-top:.3em;border-top:1px dashed #dde2e8}
+.ec-tbl{width:100%;border-collapse:collapse;font-size:1.12em}
+.ec-tbl th{font-family:'Rajdhani',sans-serif;text-align:right;color:#5b6470;font-size:.75em;padding:.1em .3em}
+.ec-tbl td{padding:.12em .3em;border-bottom:1px solid #eef1f5;text-align:right}
+.ec-tbl td:nth-child(2),.ec-tbl th:nth-child(2){text-align:left}
+.ec-tbl tr.q td{background:#ecfdf5}
+.ec-rang{display:inline-block;min-width:1.5em;text-align:center;font-weight:700;color:#1b2a4a}
+.ec-col{display:flex;flex-direction:column;gap:.35em;min-height:0}
+.ec-km{background:#fff;border:2px solid #dde2e8;border-radius:12px;padding:.25em .5em;font-size:.9em}
+.ec-km .lbl{font-size:.7em;color:#5b6470;text-transform:uppercase;font-weight:700;letter-spacing:.04em}
+.ec-km .eq{display:flex;justify-content:space-between;gap:.4em;font-weight:600}
+.ec-km .eq.g{font-weight:800;color:#15803d}
+.ec-km .eq.p{color:#5b6470}
+.ec-km .eq b{font-family:'Rajdhani',sans-serif}
+.ec-podium{display:flex;align-items:flex-end;justify-content:center;gap:1em;height:100%;padding-bottom:.5em}
+.ec-marche{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;width:28%}
+.ec-marche .nom{font-family:'Rajdhani',sans-serif;font-size:1.6em;font-weight:700;text-align:center;margin-bottom:.2em}
+.ec-marche .bloc{width:100%;border-radius:14px 14px 0 0;box-sizing:border-box;display:flex;align-items:flex-start;justify-content:center;font-family:'Rajdhani',sans-serif;font-size:3em;font-weight:700;color:#fff;padding-top:.15em}
+.ec-bas{display:flex;align-items:center;gap:.4em;padding:.25em .6em;font-size:.7em;color:#5b6470}
+.ec-bas .pts{flex:1;display:flex;gap:.3em}
+.ec-bas .pts i{width:.7em;height:.7em;border-radius:50%;background:#c8cfd8;display:inline-block}
+.ec-bas .pts i.on{background:#1b2a4a}
+.ec-bas button{font-size:1.2em;min-width:2.4em;min-height:2em;border-radius:10px;border:1.5px solid #c8cfd8;background:#fff;cursor:pointer;color:#1c2128}
+.ec-vide{display:flex;align-items:center;justify-content:center;height:100%;font-size:1.4em;color:#5b6470;text-align:center}
+@media print{.ecran{display:none!important}}
+
 /* Écran étroit (téléphone) : équipes sur une ligne, scores dessous */
 @media(max-width:640px){
   .match-row{flex-wrap:wrap}
@@ -274,12 +314,13 @@ nav button.complete .snum::after{content:'✓'}
 </head>
 <body>
 <header>
-  <span>🏆</span><h1>Tournoi EPS</h1><span style="font-size:.7rem;opacity:.7;margin-left:6px">V1.4</span>
+  <span>🏆</span><h1>Tournoi EPS</h1><span style="font-size:.7rem;opacity:.7;margin-left:6px">V2.0</span>
   <span class="hpill" id="sportLabel">–</span>
   <div class="hsp"></div>
   <span id="timerBadge"></span>&nbsp;
   <span id="progBadge"></span>&nbsp;
-  <button class="btn btn-sm no-print" style="background:rgba(255,255,255,.15);color:#fff;padding:5px 10px;font-size:.72rem" onclick="showQR()" title="Partager via QR code">📱 QR</button>
+  <button class="btn btn-sm no-print" style="background:rgba(255,255,255,.15);color:#fff;padding:5px 10px;font-size:.72rem" onclick="choisirEcran()" title="Écran public (vidéoprojecteur)">📺 Écran</button>
+  <button class="btn btn-sm no-print" style="background:rgba(255,255,255,.15);color:#fff;padding:5px 10px;font-size:.72rem;margin-left:6px" onclick="showQR()" title="Partager via QR code">📱 QR</button>
   <button class="btn btn-sm no-print" style="background:rgba(255,255,255,.15);color:#fff;padding:5px 10px;font-size:.72rem;margin-left:6px" onclick="openTransfer()" title="Transfert entre tablettes">🔄 Transfert</button>
 </header>
 <!-- Fenêtre transfert entre tablettes -->
@@ -2770,9 +2811,194 @@ function updTimer(){
   if(last)document.getElementById('timerBadge').textContent=`Fin ≈ ${m2t(t2m(last.time)+(+S.cfg.matchDuration||10))}`;
 }
 
+// ═══════════════════════════════════════════════ ÉCRAN PUBLIC (vidéoprojecteur / télévision)
+// Lecture seule. Diapositives en boucle, recalculées à chaque passage : terrains (en cours / à suivre),
+// classements de poule, phase 2 (tableau, Noël, poules), consolante, derniers résultats, podium.
+// Deux usages : dans cette fenêtre (plein écran) ou dans une 2e fenêtre (?ecran) qui suit les scores
+// saisis dans la fenêtre principale du même navigateur (événement « storage »).
+const MODE_ECRAN=new URLSearchParams(location.search).has('ecran');
+const _ec={i:0,pause:false,timer:null,horloge:null,duree:12000};
+function choisirEcran(){
+  ouvrirFenetre(`<h3>📺 Écran public</h3>
+    <div style="font-size:.9rem;color:var(--text-light);margin-bottom:10px">Matchs en cours sur chaque terrain, classements, phase 2 et résultats, en boucle et en grand.</div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <button class="btn btn-primary" style="min-height:52px" onclick="fermerFenetre();ouvrirEcran()">Dans cette fenêtre<br><small style="font-weight:400">tablette ou ordinateur recopié sur le projecteur</small></button>
+      <button class="btn btn-outline" style="min-height:52px" onclick="fermerFenetre();ouvrirEcranFenetre()">Dans une 2e fenêtre<br><small style="font-weight:400">ordinateur avec un 2e écran : on continue à saisir ici</small></button>
+    </div>
+    <div class="fen-btns"><button class="btn btn-outline" onclick="fermerFenetre()">Annuler</button></div>`);
+}
+function ouvrirEcranFenetre(){
+  const w=window.open(location.pathname+'?ecran','tournoi_ecran','width=1280,height=720');
+  if(!w)alert('La fenêtre a été bloquée par le navigateur. Autorise les fenêtres pour ce site, ou choisis « Dans cette fenêtre ».');
+}
+function ouvrirEcran(){
+  fermerEcran();
+  const d=document.createElement('div');d.className='ecran';d.id='ecran';
+  d.innerHTML=`<div class="ec-haut"><h2 id="ecNom"></h2><span class="ec-prog" id="ecProg"></span><span class="ec-heure" id="ecHeure"></span></div>
+    <div class="ec-titre" id="ecTitre"></div><div class="ec-corps" id="ecCorps"></div>
+    <div class="ec-bas"><span class="pts" id="ecPts"></span>
+      <button onclick="ecranAller(-1)" aria-label="précédent">◀</button>
+      <button id="ecPause" onclick="ecranPause()" aria-label="pause">⏸</button>
+      <button onclick="ecranAller(1)" aria-label="suivant">▶</button>
+      <button onclick="ecranPleinEcran()" aria-label="plein écran">⛶</button>
+      ${MODE_ECRAN?'':'<button onclick="fermerEcran()" aria-label="quitter">✕</button>'}</div>`;
+  document.body.appendChild(d);
+  _ec.i=0;_ec.pause=false;
+  ecranRendre();
+  _ec.timer=setInterval(()=>{if(!_ec.pause){_ec.i++;}ecranRendre();},_ec.duree);
+  _ec.horloge=setInterval(ecranHeure,1000);
+  document.addEventListener('keydown',ecranClavier);
+}
+function fermerEcran(){
+  clearInterval(_ec.timer);clearInterval(_ec.horloge);document.removeEventListener('keydown',ecranClavier);
+  const d=document.getElementById('ecran');if(d)d.remove();
+  if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
+}
+function ecranClavier(e){
+  if(e.key==='ArrowRight')ecranAller(1);else if(e.key==='ArrowLeft')ecranAller(-1);
+  else if(e.key===' '){e.preventDefault();ecranPause();}else if(e.key==='Escape'&&!MODE_ECRAN)fermerEcran();
+}
+function ecranAller(d){_ec.i+=d;clearInterval(_ec.timer);_ec.timer=setInterval(()=>{if(!_ec.pause)_ec.i++;ecranRendre();},_ec.duree);ecranRendre();}
+function ecranPause(){_ec.pause=!_ec.pause;const b=document.getElementById('ecPause');if(b)b.textContent=_ec.pause?'▶︎ Lecture':'⏸';}
+function ecranPleinEcran(){const d=document.getElementById('ecran');try{if(!document.fullscreenElement)(d.requestFullscreen||d.webkitRequestFullscreen).call(d);else document.exitFullscreen();}catch(e){}}
+function ecranHeure(){const h=document.getElementById('ecHeure');if(h){const n=new Date();h.textContent=`${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`;}}
+
+// Tous les matchs du tournoi, quelle que soit la formule
+function ecTousMatchs(){
+  const l=[...S.matchesT1.map(m=>({m,ph:'T1'})),...S.matchesP2.map(m=>({m,ph:'P2'}))];
+  if(S.bracket){S.bracket.rounds.forEach((r,ri)=>r.forEach(m=>{if(!m.isBye)l.push({m,ph:'BK',ri});}));(S.bracket.consolante||[]).forEach(m=>l.push({m,ph:'CN'}));}
+  return l;
+}
+function ecNom(id){return id?esc(getT(id).name):'';}
+function ecAffiche(m){
+  if(m.t1&&m.t2)return`${ecNom(m.t1)} <span class="vs">vs</span> ${ecNom(m.t2)}`;
+  if(m.src1||m.src2)return`<span style="color:#5b6470">${esc(noelLabel(m.src1))} <span class="vs">vs</span> ${esc(noelLabel(m.src2))}</span>`;
+  return`<span style="color:#5b6470">${m.t1?ecNom(m.t1):'à déterminer'} <span class="vs">vs</span> ${m.t2?ecNom(m.t2):'à déterminer'}</span>`;
+}
+function ecPhase(x){
+  const m=x.m;
+  if(x.ph==='T1')return esc(m.poule||'');
+  if(x.ph==='BK'){const n=S.bracket.rounds.length,k=n-1-x.ri;return['Finale','Demi-finale','Quart de finale','1/8 de finale'][k]||`Tour ${x.ri+1}`;}
+  if(x.ph==='CN')return'Consolante';
+  return esc(m.poule||m.label||'Phase 2');
+}
+function ecTriTerrain(a,b){return String(a).localeCompare(String(b),'fr',{numeric:true});}
+
+function ecDiapos(){
+  const D=[];
+  const tous=ecTousMatchs();
+  // 1. Sur les terrains
+  const parT={};tous.forEach(x=>{const t=x.m.terrain;if(!t||t==='–')return;(parT[t]=parT[t]||[]).push(x);});
+  const terrains=Object.keys(parT).sort(ecTriTerrain);
+  if(terrains.some(t=>parT[t].some(x=>!x.m.saved)))D.push({titre:'Sur les terrains',rendu:()=>ecTerrains(parT,terrains)});
+  // 2. Classements de poule (phase 1), 2 poules par diapositive
+  if(S.poulesT1.length&&S.matchesT1.some(m=>m.saved)){
+    const st=computeStandings(S.matchesT1,S.poulesT1);
+    for(let i=0;i<st.length;i+=2)D.push({titre:st.length>2?`Classements — poules ${i+1} à ${Math.min(i+2,st.length)}`:'Classements des poules',rendu:()=>ecClassements(st.slice(i,i+2),S.p2Mode==='noel'?4:0)});
+  }
+  // 3. Phase 2
+  if(S.p2Mode==='noel'&&S.matchesP2.length){
+    D.push({titre:'Phase finale',rendu:ecNoel});
+    if(S.matchesP2.some(m=>m.cons))D.push({titre:'Consolante',rendu:()=>ecListe(S.matchesP2.filter(m=>m.cons))});
+  }else if(S.bracket){
+    D.push({titre:'Tableau final',rendu:ecTableau});
+    if((S.bracket.consolante||[]).length)D.push({titre:'Consolante',rendu:()=>ecListe(S.bracket.consolante)});
+  }else if(S.poulesP2&&S.poulesP2.length&&S.matchesP2.length){
+    const st=computeStandings(S.matchesP2,S.poulesP2);
+    for(let i=0;i<st.length;i+=2)D.push({titre:'Phase 2 — classements',rendu:()=>ecClassements(st.slice(i,i+2),0)});
+  }
+  // 4. Derniers résultats
+  if(tous.some(x=>x.m.saved))D.push({titre:'Derniers résultats',rendu:()=>ecDerniers(tous)});
+  // 5. Podium
+  const pod=ecPodium();
+  if(pod)D.push({titre:'Podium',rendu:()=>pod});
+  if(!D.length)D.push({titre:'Tournoi EPS',rendu:()=>'<div class="ec-vide">Le tournoi n\'a pas encore commencé.</div>'});
+  return D;
+}
+function ecranRendre(){
+  if(!document.getElementById('ecran'))return;
+  if(MODE_ECRAN){try{const raw=localStorage.getItem(LS_KEY);if(raw)S=JSON.parse(raw);}catch(e){}}
+  const D=ecDiapos();
+  const k=((_ec.i%D.length)+D.length)%D.length;
+  const set=(id,h)=>{const e=document.getElementById(id);if(e)e.innerHTML=h;};
+  const sport=(S.cfg&&S.cfg.sport)||'';
+  set('ecNom',`🏆 ${S.p2Mode==='noel'?'Volley de Noël':'Tournoi'}${sport&&S.p2Mode!=='noel'?' de '+esc(sport.toLowerCase()):''}`);
+  const tous=ecTousMatchs(),faits=tous.filter(x=>x.m.saved).length;
+  set('ecProg',tous.length?`${faits} / ${tous.length} matchs joués`:'');
+  set('ecTitre',esc(D[k].titre));
+  let corps='';try{corps=D[k].rendu();}catch(e){corps='<div class="ec-vide">…</div>';console.warn(e);}
+  set('ecCorps',corps);
+  set('ecPts',D.map((_,i)=>`<i class="${i===k?'on':''}"></i>`).join(''));
+  ecranHeure();
+}
+function ecTerrains(parT,terrains){
+  const n=terrains.length,cols=n<=2?n:n<=4?2:n<=9?3:4;
+  return`<div class="ec-grille" style="grid-template-columns:repeat(${cols},1fr);grid-auto-rows:1fr">${terrains.map(t=>{
+    const l=parT[t].sort((a,b)=>(a.m.slotMin??t2m(a.m.time||'0:0'))-(b.m.slotMin??t2m(b.m.time||'0:0')));
+    const reste=l.filter(x=>!x.m.saved);
+    const cur=reste[0],nxt=reste[1];
+    if(!cur)return`<div class="ec-carte"><h3>${esc(terrLbl(t))}</h3><div class="ec-vide" style="font-size:1em">Terminé ✓</div></div>`;
+    return`<div class="ec-carte"><h3>${esc(terrLbl(t))}</h3>
+      <div class="ec-match">${ecAffiche(cur.m)}</div>
+      <div class="ec-meta">${esc(cur.m.time||'')} · ${ecPhase(cur)}${cur.m.arb?` · Arbitre : ${ecNom(cur.m.arb)}`:''}</div>
+      ${nxt?`<div class="ec-suite">Ensuite ${esc(nxt.m.time||'')} : ${ecAffiche(nxt.m)}</div>`:''}</div>`;}).join('')}</div>`;
+}
+function ecClassements(groupes,qualifies){
+  return`<div class="ec-grille" style="grid-template-columns:repeat(${groupes.length},1fr)">${groupes.map(g=>`<div class="ec-carte"><h3>${esc(g.poule)}</h3>
+    <table class="ec-tbl"><thead><tr><th></th><th>Équipe</th><th>MJ</th><th>Pts</th><th>V</th><th>D</th><th>Diff</th></tr></thead><tbody>
+    ${g.standings.map((x,i)=>`<tr class="${qualifies&&i<qualifies?'q':''}"><td><span class="ec-rang">${i+1}</span></td><td>${ecNom(x.teamId)}</td><td>${x.joues}</td><td><b>${x.pts}</b></td><td>${x.v}</td><td>${x.d}</td><td>${x.diff>0?'+':''}${x.diff}</td></tr>`).join('')}
+    </tbody></table><div class="ec-meta" style="margin-top:auto">${qualifies?'En vert : qualifiés pour les quarts · ':''}À égalité de points : confrontation directe, puis différence</div></div>`).join('')}</div>`;
+}
+function ecBloc(m,lbl){
+  const g=m.saved?(m.s1>m.s2?1:m.s2>m.s1?2:0):0;
+  const ligne=(id,src,sc,k)=>`<div class="eq ${g===k?'g':g?'p':''}"><span>${id?ecNom(id):`<span style="color:#5b6470">${src?esc(noelLabel(src)):'à déterminer'}</span>`}</span><b>${m.saved?sc:''}</b></div>`;
+  return`<div class="ec-km"><div class="lbl">${esc(lbl)} · ${esc(m.time||'')} · ${esc(m.terrain||'')}</div>${ligne(m.t1,m.src1,m.s1,1)}${ligne(m.t2,m.src2,m.s2,2)}</div>`;
+}
+function ecNoel(){
+  const M=k=>S.matchesP2.find(m=>m.key===k);
+  const col=(titre,cles)=>`<div class="ec-col"><h3 style="margin:0;font-family:Rajdhani,sans-serif;color:#5b6470;text-transform:uppercase;font-size:1em">${titre}</h3>${cles.map(k=>M(k)?ecBloc(M(k),M(k).poule):'').join('')}</div>`;
+  return`<div class="ec-grille" style="grid-template-columns:repeat(4,1fr);align-items:start">
+    ${col('Quarts',['Q1','Q4','Q3','Q2'])}${col('Demis et perdants',['D1','D2','X1','X2'])}${col('Places',['P3','P5','P7'])}${col('Finale',['F'])}</div>`;
+}
+function ecTableau(){
+  const b=S.bracket,n=b.rounds.length;
+  const noms=['Finale','Demi-finales','Quarts','1/8','1/16'];
+  return`<div class="ec-grille" style="grid-template-columns:repeat(${n},1fr);align-items:center">${b.rounds.map((r,ri)=>`<div class="ec-col">
+    <h3 style="margin:0;font-family:Rajdhani,sans-serif;color:#5b6470;text-transform:uppercase;font-size:1em">${noms[n-1-ri]||'Tour '+(ri+1)}</h3>
+    ${r.map(m=>m.isBye?`<div class="ec-km"><div class="lbl">Exempt</div><div class="eq g"><span>${ecNom(m.t1)}</span></div></div>`:ecBloc(m,noms[n-1-ri]||'')).join('')}</div>`).join('')}</div>`;
+}
+function ecListe(ms){
+  const l=[...ms].sort((a,b)=>(a.slotMin||0)-(b.slotMin||0));
+  const cols=l.length>8?3:l.length>4?2:1;
+  return`<div class="ec-grille" style="grid-template-columns:repeat(${cols},1fr);align-content:start">${l.map(m=>ecBloc(m,m.label||m.poule||'')).join('')}</div>`;
+}
+function ecDerniers(tous){
+  const faits=tous.filter(x=>x.m.saved);
+  const ordre=new Map((S.historique||[]).map((h,i)=>[h.id,i]));
+  faits.sort((a,b)=>(ordre.has(b.m.id)?ordre.get(b.m.id):-1)-(ordre.has(a.m.id)?ordre.get(a.m.id):-1)||(b.m.slotMin||0)-(a.m.slotMin||0));
+  const l=faits.slice(0,12);
+  return`<div class="ec-grille" style="grid-template-columns:repeat(${l.length>6?2:1},1fr);align-content:start">${l.map(x=>ecBloc(x.m,ecPhase(x).replace(/<[^>]+>/g,''))).join('')}</div>`;
+}
+function ecPodium(){
+  let p=[];
+  const res=m=>m&&m.saved?(m.s1>m.s2?[m.t1,m.t2]:[m.t2,m.t1]):null;
+  if(S.p2Mode==='noel'){const f=res(S.matchesP2.find(m=>m.key==='F')),t=res(S.matchesP2.find(m=>m.key==='P3'));if(f)p=[f[0],f[1],t?t[0]:null];}
+  else if(S.bracket){const n=S.bracket.rounds.length,f=S.bracket.rounds[n-1][0];if(f&&f.saved)p=[f.winner,f.loser,null];}
+  else if(S.poulesP2&&S.poulesP2.length&&S.matchesP2.length&&S.matchesP2.every(m=>m.saved)){
+    const g=computeStandings(S.matchesP2,S.poulesP2)[0];if(g)p=g.standings.slice(0,3).map(x=>x.teamId);}
+  if(!p[0])return null;
+  const marche=(id,rang,h,c)=>`<div class="ec-marche"><div class="nom">${rang===1?'🏆 ':''}${id?ecNom(id):''}</div><div class="bloc" style="height:${h}vh;background:${c}">${rang}</div></div>`;
+  return`<div class="ec-podium">${marche(p[1],2,30,'#64748b')}${marche(p[0],1,44,'#b45309')}${p[2]?marche(p[2],3,20,'#9a3412'):''}</div>`;
+}
+
 // ═══════════════════════════════════════════════ INIT
 updSport();renderTeams();renderPouleCfg();
-if(!loadFromURL())load();
+if(MODE_ECRAN){
+  // 2e fenêtre « écran public » : lecture seule, suit les scores saisis dans la fenêtre principale
+  save=function(){};
+  load();ouvrirEcran();
+  window.addEventListener('storage',e=>{if(e.key===LS_KEY)ecranRendre();});
+}else if(!loadFromURL())load();
 renderArchives();
 updTimer();
 </script>
