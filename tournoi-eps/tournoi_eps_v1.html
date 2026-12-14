@@ -242,7 +242,7 @@ nav button.complete .snum::after{content:'✓'}
 </head>
 <body>
 <header>
-  <span>🏆</span><h1>Tournoi EPS</h1><span style="font-size:.7rem;opacity:.7;margin-left:6px">V1.1</span>
+  <span>🏆</span><h1>Tournoi EPS</h1><span style="font-size:.7rem;opacity:.7;margin-left:6px">V1.2</span>
   <span class="hpill" id="sportLabel">–</span>
   <div class="hsp"></div>
   <span id="timerBadge"></span>&nbsp;
@@ -952,7 +952,7 @@ function buildUnsavedMatchRow(m,col,pfx){
   const opts=scoreOpts(m.s1,m.s2);
   return`<div class="match-row" id="mr_${m.id}">
     ${rowHead(m,col)}
-    <span class="mteams">${esc(t1.name)} <span class="vs">vs</span> ${esc(t2.name)}${arbHTML(m)}</span>
+    <span class="mteams">${esc(t1.name)} <span class="vs">vs</span> ${esc(t2.name)}${m.rematch?' <span style="color:var(--orange);font-weight:700" title="Ces deux équipes se sont déjà rencontrées">⚠ revanche</span>':''}${arbHTML(m)}</span>
     <div class="sw">
       <select class="score-sel" id="sv1_${m.id}" onchange="setMatchScore('${m.id}','${pfx}',1,this.value)">${opts[0]}</select>
       <span class="ssep">–</span>
@@ -1051,7 +1051,8 @@ function unsaveMatch(id,pfx){
   const ms=pfx==='T1'?S.matchesT1:S.matchesP2;
   const m=ms.find(x=>x.id===id);
   if(m&&pfx==='P2'&&S.p2Mode==='noel'){
-    const dep=S.matchesP2.find(x=>x.saved&&((x.src1&&x.src1.id===id)||(x.src2&&x.src2.id===id)));
+    const grp={Q1:['D1','D2','X1','X2'],Q2:['D1','D2','X1','X2'],Q3:['D1','D2','X1','X2'],Q4:['D1','D2','X1','X2']}[m.key]||[];
+    const dep=S.matchesP2.find(x=>x.saved&&((x.src1&&x.src1.id===id)||(x.src2&&x.src2.id===id)||grp.includes(x.key)));
     if(dep){alert('Ce match a déjà servi à composer un match suivant (déjà saisi). Corrige d\'abord le match suivant.');return;}
   }
   if(m)m.saved=false;
@@ -1326,23 +1327,22 @@ function buildNoelMatches(){
   // [clé, libellé, couleur(0 principal / 1 consolante), tour, terrain, source 1, source 2]
   const defs=[
     ['Q1','Quart',0,0,T(ga,1),rk(0,1),rk(1,4)],
-    ['Q2','Quart',0,0,T(ga,2),rk(0,2),rk(1,3)],
+    ['Q4','Quart',0,0,T(ga,2),rk(1,2),rk(0,3)],
     ['C1','Consol.',1,0,T(ga,3),rk(0,5),rk(1,6)],
     ['Q3','Quart',0,0,T(gb,1),rk(1,1),rk(0,4)],
-    ['Q4','Quart',0,0,T(gb,2),rk(1,2),rk(0,3)],
+    ['Q2','Quart',0,0,T(gb,2),rk(0,2),rk(1,3)],
     ['C2','Consol.',1,0,T(gb,3),rk(1,5),rk(0,6)],
-    ['D1','Demi',0,1,T(ga,1),W('Q1'),W('Q2')],
-    ['X1','Perdants',0,1,T(ga,2),L('Q1'),L('Q2')],
-    ['C3','Consol.',1,1,T(ga,3),rk(0,7),rk(1,5)],
-    ['D2','Demi',0,1,T(gb,1),W('Q3'),W('Q4')],
-    ['X2','Perdants',0,1,T(gb,2),L('Q3'),L('Q4')],
-    ['C4','Consol.',1,1,T(gb,3),rk(1,7),rk(0,5)],
+    ['D1','Demi',0,1,T(ga,1),W('Q1'),W('Q4')],
+    ['X1','Perdants',0,1,T(ga,2),L('Q1'),L('Q4')],
+    ['C3','Consol.',1,1,T(ga,3),rk(0,7),rk(1,7)],
+    ['D2','Demi',0,1,T(gb,1),W('Q3'),W('Q2')],
+    ['X2','Perdants',0,1,T(gb,2),L('Q3'),L('Q2')],
+    ['C4','Consol.',1,1,T(gb,3),rk(1,6),rk(0,6)],
     ['P3','3e place',0,2,T(ga,1),L('D1'),L('D2')],
     ['P5','5e place',0,2,T(ga,2),W('X1'),W('X2')],
-    ['C5','Consol.',1,2,T(ga,3),rk(0,6),rk(1,7)],
+    ['C5','Consol.',1,2,T(ga,3),rk(0,5),rk(1,7)],
     ['P7','7e place',0,2,T(gb,1),L('X1'),L('X2')],
-    ['C7','Consol.',1,2,T(gb,2),rk(0,5),rk(1,5)],
-    ['C6','Consol.',1,2,T(gb,3),rk(1,6),rk(0,7)],
+    ['C6','Consol.',1,2,T(gb,3),rk(1,5),rk(0,7)],
     ['F','Finale',0,'F',T(ga,1),W('D1'),W('D2')],
   ];
   return defs.map(([key,label,col,tour,terrain,s1,s2])=>{
@@ -1365,6 +1365,27 @@ function noelTeam(src){
 function resolveNoel(){
   if(S.p2Mode!=='noel')return;
   S.matchesP2.forEach(m=>{if(m.saved)return;m.t1=noelTeam(m.src1);m.t2=noelTeam(m.src2);});
+  noelEviterRevanches('D1','D2');
+  noelEviterRevanches('X1','X2');
+  S.matchesP2.forEach(m=>{m.rematch=!!(m.t1&&m.t2&&noelDejaJoue(m.t1,m.t2,m.id));});
+}
+// Deux équipes se sont-elles déjà affrontées (phase 1 ou phase 2, hors le match lui-même) ?
+function noelDejaJoue(a,b,saufId){
+  return [...S.matchesT1,...S.matchesP2].some(m=>m.id!==saufId&&m.t1&&m.t2&&
+    ((m.t1===a&&m.t2===b)||(m.t1===b&&m.t2===a))&&(m.saved||S.matchesT1.includes(m)));
+}
+// Si une affiche des deux matchs k1/k2 est une revanche, on échange un adversaire entre eux.
+// Priorité : 0 revanche, puis le moins de changements de gymnase, puis l'affiche prévue.
+// Si une revanche est inévitable, elle est gardée et signalée (m.rematch).
+function noelEviterRevanches(k1,k2){
+  const m1=S.matchesP2.find(m=>m.key===k1),m2=S.matchesP2.find(m=>m.key===k2);
+  if(!m1||!m2||m1.saved||m2.saved||!m1.t1||!m1.t2||!m2.t1||!m2.t2)return;
+  const [a,b,c,d]=[m1.t1,m1.t2,m2.t1,m2.t2];
+  const cout=(x,y,u,v,deplacements)=>((noelDejaJoue(x,y,m1.id)?1:0)+(noelDejaJoue(u,v,m2.id)?1:0))*100+deplacements;
+  const options=[[a,b,c,d,0],[a,d,c,b,2],[a,c,b,d,2]]
+    .map(o=>({o,c:cout(...o)})).sort((x,y)=>x.c-y.c);
+  const [x,y,u,v]=options[0].o;
+  m1.t1=x;m1.t2=y;m2.t1=u;m2.t2=v;
 }
 function noelLabel(src){
   if(!src)return'?';
@@ -1402,7 +1423,7 @@ function buildNoelResultsHTML(){
     h+=`<tr><td><span class="rkb ${rc}">${r}</span></td><td>${nm(id)}</td></tr>`;
   });
   h+=`</tbody></table>
-    <div style="font-size:.74rem;color:var(--text-light);margin-top:8px">Places 9 à 14 : équipes de la consolante, classées à la victoire (3 pts, défaite 1) puis à la différence de points.</div></div>`;
+    <div style="font-size:.74rem;color:var(--text-light);margin-top:8px">Places 9 à 14 : équipes de la consolante (2 matchs chacune), classées à la victoire (3 pts, défaite 1) puis à la différence de points.</div></div>`;
   h+=buildStandingsHTML(S.standT1);
   return h;
 }
@@ -2286,8 +2307,10 @@ function goTab(i){
   document.querySelectorAll('.page').forEach((p,j)=>p.classList.toggle('active',j===i));
   document.querySelectorAll('nav button').forEach((b,j)=>b.classList.toggle('active',j===i));
   window.scrollTo(0,0);
+  if(i===7)renderPlanning();
   if(i===8){renderChronos();updateLiveStand();}
 }
+window.addEventListener('beforeprint',()=>{try{renderPlanning();}catch(e){}});
 function enableTabs(idxs){idxs.forEach(i=>{const b=document.getElementById(`tab${i}`);if(b)b.disabled=false;});}
 function resetAll(){if(!confirm('Réinitialiser tout ?'))return;localStorage.removeItem(LS_KEY);location.reload();}
 
