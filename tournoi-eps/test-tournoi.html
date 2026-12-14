@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Banc d'essai — Tournoi EPS</title>
+<style>
+  :root{--bg:#f3f5f8;--card:#fff;--bd:#dde2e8;--tx:#1c2128;--tx2:#5b6470;--ok:#15803d;--ko:#b91c1c;--warn:#c2410c;--act:#334155}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+  header{background:var(--act);color:#fff;padding:14px 18px}
+  header h1{margin:0;font-size:22px}
+  header p{margin:4px 0 0;font-size:15px;opacity:.85}
+  main{max-width:1000px;margin:0 auto;padding:16px}
+  .card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:16px;margin-bottom:14px}
+  h2{margin:0 0 10px;font-size:18px}
+  label{display:inline-flex;align-items:center;gap:6px;margin:4px 14px 4px 0;font-size:16px;min-height:32px}
+  input[type=number]{width:70px;font-size:16px;padding:4px}
+  button{font-size:18px;min-height:52px;padding:0 22px;border-radius:12px;border:0;background:var(--act);color:#fff;cursor:pointer}
+  button.sec{background:#fff;color:var(--act);border:2px solid var(--act);min-height:44px;font-size:16px}
+  button:disabled{opacity:.5}
+  .bar{height:10px;background:#e5e9ef;border-radius:6px;overflow:hidden;margin:10px 0}
+  .bar>div{height:100%;width:0;background:var(--act);transition:width .2s}
+  table{border-collapse:collapse;width:100%;font-size:15px}
+  th,td{border-bottom:1px solid var(--bd);padding:6px 8px;text-align:left;vertical-align:top}
+  .ok{color:var(--ok);font-weight:700}.ko{color:var(--ko);font-weight:700}.warn{color:var(--warn);font-weight:700}
+  .small{font-size:15px;color:var(--tx2)}
+  details{margin-top:6px}
+  pre{white-space:pre-wrap;font-size:13px;background:#f6f8fa;padding:8px;border-radius:8px;max-height:260px;overflow:auto}
+  #frameBox{position:absolute;left:-9999px;top:0;width:1100px;height:800px}
+  .verdict{font-size:20px;font-weight:700;padding:12px;border-radius:12px;margin-top:10px}
+  .verdict.ok{background:#dcfce7}.verdict.ko{background:#fee2e2}
+</style>
+</head>
+<body>
+<header>
+  <h1>🧪 Banc d'essai — Tournoi EPS</h1>
+  <p>Joue des tournois complets avec des scores au hasard, dans la vraie appli, et signale tout ce qui casse. Tes données enregistrées ne sont pas touchées.</p>
+</header>
+<main>
+  <div class="card">
+    <h2>Scénarios</h2>
+    <div id="sizes"></div>
+    <div style="margin-top:6px" id="modes"></div>
+    <div style="margin-top:6px">
+      <label>Tournois par scénario <input type="number" id="runs" min="1" max="200" value="5"></label>
+      <label><input type="checkbox" id="parallel" checked> Matchs « en tours » (comme le Volley de Noël)</label>
+    </div>
+    <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap">
+      <button id="go">▶ Lancer les tests</button>
+      <button id="stop" class="sec" disabled>■ Arrêter</button>
+    </div>
+    <div class="bar"><div id="prog"></div></div>
+    <div class="small" id="status">Prêt.</div>
+    <div id="verdict"></div>
+  </div>
+  <div class="card">
+    <h2>Résultats</h2>
+    <div class="small">Une ligne par scénario. « ⚠ » = à regarder, sans bloquer le tournoi (ex. revanche inévitable). « ✗ » = le tournoi ne peut pas aller au bout ou affiche une incohérence.</div>
+    <table><thead><tr><th>Équipes</th><th>Format phase 2</th><th>Bilan</th><th>Détail</th></tr></thead><tbody id="res"></tbody></table>
+  </div>
+  <div class="card small">
+    Chaque tournoi simulé : génération des poules et des matchs, saisie de chaque score par les menus de l'appli,
+    classement, phase 2 jusqu'au dernier match, résultats et programmes par terrain. Contrôles : chaque rencontre jouée une seule fois,
+    aucune équipe sur deux terrains en même temps, arbitre libre, classements justes (V, N, D, points, différence),
+    toutes les équipes présentes une fois au classement final, aucun « ? », « undefined » ou « NaN » à l'écran, aucune erreur JavaScript.
+    Le numéro du tournoi (graine) permet de rejouer exactement le même tournoi.
+  </div>
+</main>
+<div id="frameBox"></div>
+<script>
+'use strict';
+const APP='tournoi_eps_v1.html';
+const SIZES=[[7,7],[7,6],[6,6],[6,5],[5,5]];
+const MODES=[['noel','Volley de Noël'],['poules','Poules homogènes'],['crossed','Tableau croisé'],['elim','Élimination directe'],['hybrid','Hybride']];
+const $=id=>document.getElementById(id);
+$('sizes').innerHTML='<b>Effectifs (2 poules) :</b> '+SIZES.map(([a,b],i)=>`<label><input type="checkbox" class="sz" value="${i}" checked> ${a+b} (${a}+${b})</label>`).join('');
+$('modes').innerHTML='<b>Formats :</b> '+MODES.map(([k,n])=>`<label><input type="checkbox" class="md" value="${k}" checked> ${n}</label>`).join('');
+
+// ─── Hasard reproductible
+function prng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+
+// ─── Cadre isolé : la vraie appli, sans écriture dans le stockage
+function ouvrirAppli(){
+  return new Promise((ok,ko)=>{
+    $('frameBox').innerHTML='';
+    const f=document.createElement('iframe');
+    f.style.width='1100px';f.style.height='800px';
+    f.src=APP+'?banc-essai='+Date.now();
+    f.onload=()=>{
+      const w=f.contentWindow;
+      try{
+        w.Storage.prototype.setItem=function(){};      // rien n'est écrit dans le stockage partagé
+        w.Storage.prototype.removeItem=function(){};
+        w.save=function(){};
+        ok(w);
+      }catch(e){ko(e);}
+    };
+    f.onerror=ko;
+    $('frameBox').appendChild(f);
+  });
+}
+
+// ─── Un tournoi complet
+async function jouerTournoi(w,sizes,mode,seed,parallel){
+  const rnd=prng(seed);
+  w.Math.random=rnd;
+  const errs=[],warns=[],alerts=[];
+  const onErr=e=>errs.push('Erreur JavaScript : '+(e.message||e.reason||e));
+  w.onerror=(m)=>{errs.push('Erreur JavaScript : '+m);};
+  w.onunhandledrejection=(e)=>{errs.push('Erreur JavaScript : '+(e.reason&&e.reason.message||e.reason));};
+  w.alert=m=>alerts.push(String(m));
+  w.confirm=()=>true;
+  const E=s=>w.eval(s);
+  const d=w.document;
+  const pick=a=>a[Math.floor(rnd()*a.length)];
+  const fail=m=>{errs.push(m);};
+  const nb=sizes[0]+sizes[1];
+  try{
+    // 1. Configuration comme à l'écran
+    E(`S={teams:[],cfg:{},pouleCfgs:[],poulesT1:[],matchesT1:[],standT1:[],p2Mode:null,p2Config:{},poulesP2:[],matchesP2:[],standP2:[],bracket:null,fT1:'all',fP2:'all',chronoStates:{}};_tid=0;`);
+    const set=(id,v)=>{const el=d.getElementById(id);el.value=String(v);};
+    set('sportSelect','Volleyball');E('updSport()');
+    set('nbTerrains',3);set('nbPoules',2);set('startTime','09:15');set('matchDuration',10);set('breakDuration',3);
+    d.getElementById('parallelChk').checked=parallel;
+    E('S.pouleCfgs=null;renderPouleCfg()');
+    E(`S.pouleCfgs[0].name='Alauze';S.pouleCfgs[0].size=${sizes[0]};S.pouleCfgs[1].name='Lefur';S.pouleCfgs[1].size=${sizes[1]};`);
+    for(let i=1;i<=nb;i++)E(`addTeam('Équipe ${i}',${rnd()<0.3?1:2})`);
+    E('genTournoi()');
+    E('validateRepartition()');
+    const S=()=>E('S');
+    const st=S();
+    if(!st.matchesT1.length)return{errs:['Phase 1 : aucun match généré'+(alerts.length?' — message : '+alerts.join(' | '):'')],warns,alerts};
+
+    // 2. Contrôles du calendrier de phase 1
+    verifierCalendrier(st.matchesT1,st,'Phase 1',fail,warns,true);
+
+    // 3. Saisie de chaque score par les menus de l'appli
+    E(`S.fT1='all';renderMatchesT1()`);
+    for(const m of st.matchesT1.slice()){
+      E(`renderMatchesT1()`);
+      const a=Math.floor(rnd()*26),b=rnd()<0.08?a:Math.floor(rnd()*26);
+      const s1=d.getElementById('sv1_'+m.id),s2=d.getElementById('sv2_'+m.id);
+      if(!s1||!s2){fail(`Phase 1 : pas de menus de score pour ${m.id} (${m.terrain} ${m.time})`);continue;}
+      s1.value=a;s2.value=b;E(`saveMatch(${JSON.stringify(m.id)},'T1')`);
+    }
+    const nonSaisis=S().matchesT1.filter(m=>!m.saved).length;
+    if(nonSaisis)fail(`Phase 1 : ${nonSaisis} match(s) impossible(s) à valider`);
+
+    // 4. Classement de phase 1
+    E('doStandings1()');
+    verifierClassement(S().matchesT1,S().standT1,S().poulesT1,'Classement phase 1',fail);
+
+    // 5. Phase 2 : choix du format comme à l'écran
+    const cartes=[...d.querySelectorAll('#p2SetupWrap .sys-card')];
+    const carte=cartes.find(c=>(c.getAttribute('onclick')||'').includes(`'${mode}'`));
+    if(!carte){
+      const dis=cartes.find(c=>c.classList.contains('disabled')&&c.textContent.includes(MODES.find(x=>x[0]===mode)[1].split(' ')[0]));
+      return{errs,warns,alerts,indispo:dis?dis.querySelector('.sys-why')?.textContent||'format indisponible':'format indisponible'};
+    }
+    carte.click();
+    // options proposées par l'appli (qualifiés, byes, nombre de poules)
+    const badges=()=>[...d.querySelectorAll('#p2SetupWrap .qual-badge')];
+    const qb=badges().filter(b=>/nbQualif=|nbP2=/.test(b.getAttribute('onclick')||''));
+    if(qb.length)pick(qb).click();
+    const bb=badges().filter(b=>/byeMode=/.test(b.getAttribute('onclick')||''));
+    if(bb.length)pick(bb).click();
+    const cfgTxt=JSON.stringify(S().p2Config);
+    E('genPhase2()');
+    if(alerts.length&&!S().matchesP2.length&&!S().bracket){fail('Phase 2 refusée : '+alerts.join(' | '));return{errs,warns,alerts,cfgTxt};}
+
+    // 6. Jouer la phase 2 jusqu'au bout
+    let tours=0;
+    while(tours++<60){
+      const s=S();
+      let joue=false;
+      if(s.bracket){
+        E('renderScoresP2()');
+        const bk=[...s.bracket.rounds.flat()].filter(m=>!m.saved&&!m.isBye&&m.t1&&m.t2);
+        for(const m of bk){
+          const [a,b]=scoreKO(rnd);
+          const e1=d.getElementById('bksv1_'+m.id),e2=d.getElementById('bksv2_'+m.id);
+          if(!e1||!e2){fail(`Phase 2 : menus absents pour ${m.id}`);continue;}
+          e1.value=a;e2.value=b;E(`saveBK(${JSON.stringify(m.id)})`);joue=true;
+          E('renderScoresP2()');
+        }
+        const cn=(s.bracket.consolante||[]).filter(m=>!m.saved&&m.t1&&m.t2);
+        for(const m of cn){
+          const [a,b]=scoreKO(rnd);
+          const e1=d.getElementById('cnsv1_'+m.id),e2=d.getElementById('cnsv2_'+m.id);
+          if(!e1||!e2){fail(`Consolante : menus absents pour ${m.id}`);continue;}
+          e1.value=a;e2.value=b;E(`saveCN(${JSON.stringify(m.id)})`);joue=true;
+          E('renderScoresP2()');
+        }
+      }
+      const p2=S().matchesP2.filter(m=>!m.saved&&m.t1&&m.t2).sort((x,y)=>x.slotMin-y.slotMin);
+      for(const m of p2){
+        E(`S.fP2='all';renderMatchesP2()`);
+        const [a,b]=m.ko?scoreKO(rnd):[Math.floor(rnd()*26),Math.floor(rnd()*26)];
+        const e1=d.getElementById('sv1_'+m.id),e2=d.getElementById('sv2_'+m.id);
+        if(!e1||!e2){fail(`Phase 2 : menus absents pour ${m.key||m.id} (${m.terrain} ${m.time})`);continue;}
+        e1.value=a;e2.value=b;E(`saveMatch(${JSON.stringify(m.id)},'P2')`);joue=true;
+      }
+      if(!joue)break;
+    }
+    const fin=S();
+    const restants=[...fin.matchesP2,...(fin.bracket?[...fin.bracket.rounds.flat(),...(fin.bracket.consolante||[])]:[])].filter(m=>!m.saved&&!m.isBye);
+    restants.forEach(m=>fail(`Phase 2 : ${m.poule||m.label||'match'} ${m.key||m.id} (${m.terrain||''} ${m.time||''}) jamais jouable — ${nomT(fin,m.t1)} vs ${nomT(fin,m.t2)}`));
+    const p2All=[...fin.matchesP2,...(fin.bracket?[...fin.bracket.rounds.flat().filter(m=>!m.isBye),...(fin.bracket.consolante||[])]:[])];
+    verifierCalendrier(p2All,fin,'Phase 2',fail,warns,false);
+    const rev=fin.matchesP2.filter(m=>m.rematch).length;
+    if(rev)warns.push(`${rev} revanche(s) signalée(s) en phase 2`);
+    if(mode==='noel'){
+      const cnt={};fin.matchesP2.filter(m=>m.cons).forEach(m=>[m.t1,m.t2].forEach(t=>cnt[t]=(cnt[t]||0)+1));
+      const v=Object.values(cnt);
+      if(v.length&&Math.max(...v)-Math.min(...v)>1)warns.push(`Consolante inégale : de ${Math.min(...v)} à ${Math.max(...v)} matchs par équipe`);
+      const consTeams=fin.standT1.reduce((s,g)=>s+Math.max(0,g.standings.length-4),0);
+      if(Object.keys(cnt).length<consTeams)fail(`Consolante : ${consTeams-Object.keys(cnt).length} équipe(s) sans aucun match`);
+    }
+
+    // 7. Résultats, planning, programmes
+    E('doResultats()');E('goTab(7)');E('renderPlanning()');
+    const htmlRes=d.getElementById('resultatsWrap').innerText;
+    const htmlPlan=(d.getElementById('planningWrap')?.innerText||'')+'\n'+(d.getElementById('printTerrainsWrap')?.innerText||'');
+    for(const [nom,txt] of [['Résultats',htmlRes],['Planning / programmes',htmlPlan]]){
+      if(/undefined|NaN|\[object/.test(txt))fail(`${nom} : « undefined », « NaN » ou « [object » affiché`);
+    }
+    if(/\?\s+vs\s+\?|\bvs\s+\?|\?\s+vs\b/.test(htmlPlan))fail('Programmes : « ? vs ? » alors que tout est joué');
+    // classement final : chaque équipe une seule fois
+    const tableFinale=[...d.querySelectorAll('#resultatsWrap table.gtbl')].find(t=>/Classement final|Classement général/.test(t.closest('.card')?.textContent||''));
+    if(['noel','crossed','elim'].includes(mode)){
+      if(!tableFinale)fail('Résultats : pas de classement final');
+      else{
+        const noms=[...tableFinale.querySelectorAll('tbody tr')].map(tr=>tr.children[1].textContent.trim());
+        const att=fin.teams.map(t=>t.name);
+        const manq=att.filter(n=>!noms.includes(n)),dbl=noms.filter((n,i)=>noms.indexOf(n)!==i),vide=noms.filter(n=>n==='—'||n==='?'||!n);
+        if(manq.length)(mode==='noel'?fail:warns.push.bind(warns))(`Classement final : ${manq.length} équipe(s) absente(s) (${manq.slice(0,4).join(', ')}${manq.length>4?'…':''})`);
+        if(dbl.length)fail(`Classement final : équipe(s) en double (${[...new Set(dbl)].join(', ')})`);
+        if(vide.length)fail(`Classement final : ${vide.length} ligne(s) vide(s) « — »`);
+        const rangs=[...tableFinale.querySelectorAll('tbody tr')].map(tr=>+tr.children[0].textContent.trim());
+        if(rangs.some((r,i)=>i&&r!==rangs[i-1]+1))fail(`Classement final : places non consécutives (${rangs.join(', ')})`);
+      }
+    }
+    if(fin.bracket){
+      // aucune équipe ne doit quitter le tableau sans avoir perdu (sauf le vainqueur final)
+      const tous=fin.bracket.rounds.flat().filter(m=>m.saved&&!m.isBye);
+      const dernier={};tous.forEach(m=>{[m.t1,m.t2].forEach(t=>{if(t&&(!dernier[t]||dernier[t].round<=m.round))dernier[t]=m;});});
+      const fm=fin.bracket.rounds[fin.bracket.rounds.length-1][0];
+      Object.entries(dernier).forEach(([t,m])=>{if(m.winner===t&&!(fm&&fm.saved&&fm.winner===t))fail(`Tableau : ${nomT(fin,t)} gagne ${m.id} puis disparaît du tableau sans perdre`);});
+    }
+    if(['poules','hybrid'].includes(mode))verifierClassement(fin.matchesP2,fin.standP2,fin.poulesP2,'Classement phase 2',fail);
+  }catch(e){fail('Plantage : '+(e&&e.message||e));}
+  if(alerts.length)warns.push('Message(s) affiché(s) : '+[...new Set(alerts)].join(' | '));
+  return{errs,warns,alerts};
+}
+function scoreKO(rnd){let a=Math.floor(rnd()*26),b=Math.floor(rnd()*26);if(a===b)a<25?a++:b--;return[a,b];}
+function nomT(st,id){if(!id)return'?';const t=st.teams.find(x=>x.id===id);return t?t.name:'(inconnue '+id+')';}
+
+function verifierCalendrier(ms,st,lib,fail,warns,phase1){
+  const parCreneau={};
+  for(const m of ms){
+    if(!m.t1||!m.t2)continue;
+    const k=m.slotMin??m.time;
+    (parCreneau[k]=parCreneau[k]||[]).push(m);
+  }
+  for(const [k,l] of Object.entries(parCreneau)){
+    const vus={},terr={};
+    for(const m of l){
+      for(const t of [m.t1,m.t2]){if(vus[t])fail(`${lib} : ${nomT(st,t)} joue deux matchs à ${m.time} (${vus[t]} et ${m.terrain})`);vus[t]=m.terrain;}
+      if(m.terrain&&m.terrain!=='–'){if(terr[m.terrain])fail(`${lib} : deux matchs sur ${m.terrain} à ${m.time}`);terr[m.terrain]=1;}
+    }
+    for(const m of l)if(m.arb&&vus[m.arb])fail(`${lib} : l'arbitre ${nomT(st,m.arb)} joue aussi à ${m.time}`);
+  }
+  if(phase1){
+    st.poulesT1.forEach(p=>{
+      const n=p.teams.length,att=n*(n-1)/2;
+      const pm=ms.filter(m=>p.teams.includes(m.t1)&&p.teams.includes(m.t2));
+      const paires=new Set(pm.map(m=>[m.t1,m.t2].sort().join('|')));
+      if(pm.length!==att||paires.size!==att)fail(`${lib} ${p.name} : ${pm.length} matchs (${paires.size} affiches différentes) au lieu de ${att}`);
+      if(ms.some(m=>p.teams.includes(m.t1)!==p.teams.includes(m.t2)))fail(`${lib} : match entre deux poules`);
+    });
+    const fins=st.poulesT1.map(p=>Math.max(...ms.filter(m=>p.teams.includes(m.t1)).map(m=>m.slotMin)));
+    if(fins.length===2&&fins[0]!==fins[1])warns.push(`Phase 1 : les poules ne finissent pas en même temps (écart ${Math.abs(fins[0]-fins[1])} min)`);
+  }
+}
+function verifierClassement(ms,stand,poules,lib,fail){
+  if(!stand||!stand.length){fail(lib+' : vide');return;}
+  stand.forEach((g,gi)=>{
+    const p=poules[gi];
+    if(g.standings.length!==p.teams.length)fail(`${lib} ${g.poule} : ${g.standings.length} équipes au lieu de ${p.teams.length}`);
+    g.standings.forEach(s=>{
+      const mm=ms.filter(m=>m.saved&&(m.t1===s.teamId||m.t2===s.teamId));
+      let v=0,n=0,dd=0,gf=0,ga=0;
+      mm.forEach(m=>{const me=m.t1===s.teamId?m.s1:m.s2,lui=m.t1===s.teamId?m.s2:m.s1;gf+=me;ga+=lui;me>lui?v++:me===lui?n++:dd++;});
+      const pts=3*v+2*n+dd;
+      if(s.joues!==mm.length||s.v!==v||s.n!==n||s.d!==dd||s.gf!==gf||s.ga!==ga||s.pts!==pts||s.diff!==gf-ga)
+        fail(`${lib} : ligne fausse pour l'équipe ${s.teamId} (affiché MJ${s.joues} V${s.v} N${s.n} D${s.d} Pts${s.pts}, attendu MJ${mm.length} V${v} N${n} D${dd} Pts${pts})`);
+    });
+    for(let i=1;i<g.standings.length;i++){const a=g.standings[i-1],b=g.standings[i];
+      if(a.pts<b.pts||(a.pts===b.pts&&a.diff<b.diff))fail(`${lib} ${g.poule} : ordre faux (${a.teamId} avant ${b.teamId})`);}
+  });
+}
+
+// ─── Lancement
+let stopper=false;
+$('stop').onclick=()=>{stopper=true;};
+$('go').onclick=async()=>{
+  const sizes=[...document.querySelectorAll('.sz:checked')].map(c=>SIZES[+c.value]);
+  const modes=[...document.querySelectorAll('.md:checked')].map(c=>c.value);
+  const runs=Math.max(1,Math.min(200,+$('runs').value||1));
+  const parallel=$('parallel').checked;
+  if(!sizes.length||!modes.length)return;
+  stopper=false;$('go').disabled=true;$('stop').disabled=false;$('res').innerHTML='';$('verdict').innerHTML='';
+  const total=sizes.length*modes.length*runs;let fait=0,nbKO=0,nbWarn=0;
+  $('status').textContent='Chargement de l\'appli…';
+  let w;
+  try{w=await ouvrirAppli();}catch(e){$('status').textContent='Impossible d\'ouvrir l\'appli : '+e;$('go').disabled=false;return;}
+  outer:
+  for(const sz of sizes)for(const mode of modes){
+    const bilan={ko:0,warn:new Map(),errs:new Map(),indispo:null,graine:null,cfg:null};
+    for(let r=0;r<runs;r++){
+      if(stopper)break outer;
+      const seed=1000*(sz[0]*10+sz[1])+r+1;
+      $('status').textContent=`${sz[0]+sz[1]} équipes (${sz[0]}+${sz[1]}) · ${MODES.find(m=>m[0]===mode)[1]} · tournoi ${r+1}/${runs}`;
+      await new Promise(res=>setTimeout(res,0));
+      const out=await jouerTournoi(w,sz,mode,seed,parallel);
+      fait++;$('prog').style.width=Math.round(fait/total*100)+'%';
+      if(out.indispo){bilan.indispo=out.indispo;fait+=runs-r-1;break;}
+      if(out.errs.length){bilan.ko++;if(bilan.graine===null){bilan.graine=seed;bilan.cfg=out.cfgTxt;}
+        out.errs.forEach(e=>bilan.errs.set(e,(bilan.errs.get(e)||0)+1));}
+      out.warns.forEach(x=>bilan.warn.set(x,(bilan.warn.get(x)||0)+1));
+    }
+    let etat,detail='';
+    if(bilan.indispo){etat='<span class="small">non proposé</span>';detail=bilan.indispo;}
+    else if(bilan.ko){nbKO++;etat=`<span class="ko">✗ ${bilan.ko}/${runs}</span>`;}
+    else if(bilan.warn.size){nbWarn++;etat=`<span class="warn">⚠ ${runs}/${runs} au bout</span>`;}
+    else etat=`<span class="ok">✓ ${runs}/${runs}</span>`;
+    const lst=(m,cls)=>[...m].slice(0,8).map(([t,n])=>`<div class="${cls}">• ${esc(t)}${n>1?` <span class="small">(×${n})</span>`:''}</div>`).join('');
+    if(bilan.errs.size)detail+=lst(bilan.errs,'ko')+`<div class="small">Rejouer : graine ${bilan.graine}${bilan.cfg?' · options '+esc(bilan.cfg):''}</div>`;
+    if(bilan.warn.size)detail+=lst(bilan.warn,'warn');
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${sz[0]+sz[1]} (${sz[0]}+${sz[1]})</td><td>${MODES.find(m=>m[0]===mode)[1]}</td><td>${etat}</td><td>${detail||'<span class="small">RAS</span>'}</td>`;
+    $('res').appendChild(tr);
+  }
+  $('go').disabled=false;$('stop').disabled=true;
+  $('status').textContent=stopper?'Arrêté.':`Terminé : ${fait} tournois simulés.`;
+  $('verdict').innerHTML=nbKO?`<div class="verdict ko">✗ ${nbKO} scénario(s) en échec : voir le détail.</div>`
+    :`<div class="verdict ok">✓ Tous les tournois testés vont au bout${nbWarn?` (${nbWarn} scénario(s) avec remarques)`:''}.</div>`;
+  window.__bilan={nbKO,nbWarn,lignes:[...$('res').querySelectorAll('tr')].map(t=>t.innerText)};
+};
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+</script>
+</body>
+</html>

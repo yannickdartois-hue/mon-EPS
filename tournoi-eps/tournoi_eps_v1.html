@@ -242,7 +242,7 @@ nav button.complete .snum::after{content:'✓'}
 </head>
 <body>
 <header>
-  <span>🏆</span><h1>Tournoi EPS</h1><span style="font-size:.7rem;opacity:.7;margin-left:6px">V1.2</span>
+  <span>🏆</span><h1>Tournoi EPS</h1><span style="font-size:.7rem;opacity:.7;margin-left:6px">V1.3</span>
   <span class="hpill" id="sportLabel">–</span>
   <div class="hsp"></div>
   <span id="timerBadge"></span>&nbsp;
@@ -827,13 +827,26 @@ function buildMatches(poules,st,md,bd,nbT,pfx){
       for(let b=a+1;b<p.teams.length;b++)
         pairs.push({pi,pn:p.name,t1:p.teams[a],t2:p.teams[b]});
   });
+  // Créneau par créneau : au plus nbT matchs, et jamais deux fois la même équipe dans un créneau.
+  // On prend d'abord les équipes qui ont le plus de matchs restants (sinon la fin du calendrier s'étire).
   const matches=[];let mid=0,slotMin=t2m(st);
-  for(let i=0;i<pairs.length;i++){
-    if(i>0&&i%nbT===0)slotMin+=md+bd;
-    const pr=pairs[i];
-    matches.push({id:`${pfx}_${mid++}`,poule:pr.pn,pouleIdx:pr.pi,
-      time:m2t(slotMin),slotMin,terrain:`T${(i%nbT)+1}`,
-      t1:pr.t1,t2:pr.t2,s1:0,s2:0,saved:false});
+  const rest=pairs.slice(),reste={};
+  rest.forEach(pr=>{reste[pr.t1]=(reste[pr.t1]||0)+1;reste[pr.t2]=(reste[pr.t2]||0)+1;});
+  while(rest.length){
+    const occ=new Set();let k=0;
+    const ordre=rest.map((pr,i)=>({pr,i,c:reste[pr.t1]+reste[pr.t2]})).sort((a,b)=>b.c-a.c||a.i-b.i);
+    const pris=[];
+    for(const {pr,i} of ordre){
+      if(k>=nbT)break;
+      if(occ.has(pr.t1)||occ.has(pr.t2))continue;
+      occ.add(pr.t1);occ.add(pr.t2);pris.push(i);
+      matches.push({id:`${pfx}_${mid++}`,poule:pr.pn,pouleIdx:pr.pi,
+        time:m2t(slotMin),slotMin,terrain:`T${k+1}`,
+        t1:pr.t1,t2:pr.t2,s1:0,s2:0,saved:false});
+      k++;
+    }
+    pris.sort((a,b)=>b-a).forEach(i=>{const pr=rest[i];reste[pr.t1]--;reste[pr.t2]--;rest.splice(i,1);});
+    slotMin+=md+bd;
   }
   return matches;
 }
@@ -1128,8 +1141,8 @@ function renderP2Setup(){
     {id:'elim',icon:'⚡',name:'Élimination directe',desc:'Tableau + consolante obligatoire.',ok:nbTeams>=4,why:nbTeams<4?'≥4 équipes requises':''},
     {id:'hybrid',icon:'🔥',name:'Hybride',desc:'Poule finale pour les meilleurs + consolante.',ok:nbTeams>=6,why:nbTeams<6?'≥6 équipes requises':''},
   ];
-  const noelOk=S.poulesT1.length===2&&S.poulesT1.every(p=>p.teams.length===7);
-  systems.unshift({id:'noel',icon:'🎄',name:'Volley de Noël (croisés A/B)',desc:'Quarts 1A-4B…, demi-finales, places 3/5/7, consolante en 3 tours, finale à 12h.',ok:noelOk,why:noelOk?'':'Requiert 2 poules de 7 équipes'});
+  const noelOk=noelPossible();
+  systems.unshift({id:'noel',icon:'🎄',name:'Volley de Noël (croisés A/B)',desc:'Quarts 1A-4B…, demi-finales, places 3/5/7, consolante en 3 tours, finale à 12h.',ok:noelOk,why:noelOk?'':'Requiert 2 poules de 5 à 7 équipes'});
   let h=`<div class="info-b">${nbTeams} équipes · ${nbPoules} poule${nbPoules>1?'s':''}</div><div class="sys-grid">`;
   systems.forEach(s=>{
     h+=`<div class="sys-card ${s.ok?'':'disabled'} ${S.p2Mode===s.id?'selected':''}" onclick="${s.ok?`selectSys('${s.id}')`:''}" >
@@ -1160,8 +1173,9 @@ function buildSysOptions(mode,nbTeams){
     <div class="qual-row">${[2,3,4,5,6].filter(n=>n<=nbTeams).map(n=>`<span class="qual-badge ${S.p2Config.nbP2===n?'active':''}" onclick="S.p2Config.nbP2=${n};save();renderP2Setup()">${n}</span>`).join('')}</div>`;
   }
   if(mode==='crossed'||mode==='elim'){
-    const opts=mode==='crossed'?[2,4,8].filter(n=>n<=nbTeams):[4,8,16].filter(n=>n<=nbTeams);
-    if(!opts.includes(nbTeams))opts.push(nbTeams);
+    const opts=mode==='crossed'?[2,4,8,16].filter(n=>n<=nbTeams):[4,8,16].filter(n=>n<=nbTeams);
+    // Tableau croisé : puissances de 2 seulement (sans « bye », un vainqueur sortirait du tableau sans perdre)
+    if(mode==='elim'&&!opts.includes(nbTeams))opts.push(nbTeams);
     h+=`<label>Équipes qualifiées</label><div class="qual-row">`;
     opts.forEach(n=>{
       const byes=byeCount(n);
@@ -1208,7 +1222,7 @@ function genPhase2(){
     S.poulesP2=[];S.matchesP2=[];
     S.bracket=buildElimBracket(ranked,nbQ,S.p2Config.byeMode||'top',p2Start);
   } else if(S.p2Mode==='noel'){
-    if(S.poulesT1.length!==2||!S.poulesT1.every(p=>p.teams.length===7)){alert('Ce format requiert 2 poules de 7 équipes.');return;}
+    if(!noelPossible()){alert('Ce format requiert 2 poules de 5 à 7 équipes.');return;}
     S.poulesP2=[];S.bracket=null;
     S.matchesP2=buildNoelMatches();
     resolveNoel();
@@ -1273,7 +1287,11 @@ function buildElimBracket(ranked,nbQ,byeMode,startTime){
   const tableSize=nextPow2(nbQ);
   let seeded=[...qualif];
   if(byeMode==='draw')seeded=shuffle([...qualif]);
-  const slots=Array.from({length:tableSize},(_,i)=>i<seeded.length?seeded[i].teamId:null);
+  // Ordre de tableau classique (1-8, 4-5, 2-7, 3-6…) : les places vides (byes) tombent toujours face
+  // aux meilleures têtes de série, jamais deux places vides l'une contre l'autre.
+  let ordre=[0];
+  while(ordre.length<tableSize){const n2=ordre.length*2;ordre=ordre.flatMap(x=>[x,n2-1-x]);}
+  const slots=ordre.map(i=>i<seeded.length?seeded[i].teamId:null);
   const md=+S.cfg.matchDuration,bd=+S.cfg.breakDuration,nbT=S.cfg.nbTerrains;
   let slotMin=t2m(startTime);
   const r0=[];
@@ -1345,12 +1363,79 @@ function buildNoelMatches(){
     ['C6','Consol.',1,2,T(gb,3),rk(1,5),rk(0,7)],
     ['F','Finale',0,'F',T(ga,1),W('D1'),W('D2')],
   ];
+  const nA=S.poulesT1[0].teams.length,nB=S.poulesT1[1].teams.length;
+  if(!(nA===7&&nB===7)){
+    // Moins de 14 équipes : le haut de tableau (places 1 à 8) ne change pas, la consolante est recalculée
+    // pour les équipes classées 5e et au-delà, sur les terrains laissés libres (2, 2 puis 3 par tour).
+    const garde=defs.filter(d=>d[2]===0);
+    const plan=noelPlanConsolante(nA,nB,[[T(ga,3),T(gb,3)],[T(ga,3),T(gb,3)],[T(ga,3),T(gb,3),T(gb,2)]],ga,gb);
+    let k=1;
+    plan.forEach((tour,ti)=>tour.forEach(([terrain,a,b])=>garde.push([`C${k++}`,'Consol.',1,ti,terrain,rk(a.p,a.n),rk(b.p,b.n)])));
+    defs.length=0;defs.push(...garde.sort((x,y)=>(x[3]==='F'?9:x[3])-(y[3]==='F'?9:y[3])||x[4].localeCompare(y[4])));
+  }
   return defs.map(([key,label,col,tour,terrain,s1,s2])=>{
     const sm=tour==='F'?finalMin:start+tour*(md+bd);
     return{id:'P2_'+key,key,poule:label,pouleIdx:col,cons:col===1,ko:true,
       time:m2t(sm),slotMin:sm,terrain,t1:null,t2:null,s1:0,s2:0,saved:false,src1:s1,src2:s2};
   });
 }
+// Format proposé si 2 poules de 5 à 7 équipes (les 4 premiers de chaque poule font le haut de tableau).
+function noelPossible(){return S.poulesT1.length===2&&S.poulesT1.every(p=>p.teams.length>=5&&p.teams.length<=7);}
+
+// Consolante des équipes classées 5e et au-delà, quand il y a moins de 14 équipes.
+// Priorités : chaque équipe joue au moins 2 fois si possible, jamais deux fois la même affiche,
+// pas de revanche de poule (Alauze contre Lefur d'abord), peu de terrains vides, peu de changements de gymnase.
+// Si une revanche est le seul moyen de faire jouer une équipe, elle est gardée (et signalée à l'écran).
+// Recherche complète, déterministe : même résultat sur toutes les tablettes.
+function noelPlanConsolante(nA,nB,terrains,ga,gb){
+  const eq=[];
+  for(let n=5;n<=nA;n++)eq.push({p:0,n,gym:ga});
+  for(let n=5;n<=nB;n++)eq.push({p:1,n,gym:gb});
+  const N=eq.length;
+  if(N<2)return terrains.map(()=>[]);
+  const caps=terrains.map(t=>t.length),slots=caps.reduce((a,c)=>a+c,0);
+  const adv=i=>eq.filter(e=>e.p!==eq[i].p).length;
+  const cible=Math.min(Math.floor(2*slots/N),N-1,Math.max(2,Math.min(...eq.map((_,i)=>adv(i)))));
+  const P=[];
+  for(let i=0;i<N;i++)for(let j=i+1;j<N;j++)P.push({i,j,cout:eq[i].p===eq[j].p?1000:0});
+  const couplages=cap=>{const out=[];(function rec(k,used,cur){out.push(cur.slice());if(cur.length===cap)return;
+    for(let q=k;q<P.length;q++){const{i,j}=P[q];if(used.has(i)||used.has(j))continue;
+      used.add(i);used.add(j);cur.push(q);rec(q+1,used,cur);cur.pop();used.delete(i);used.delete(j);}})(0,new Set(),[]);return out;};
+  const options=caps.map(couplages);
+  const nb=new Array(N).fill(0),dejaPris=new Set();
+  let best={c:Infinity,tours:null};
+  (function dfs(r,c,acc){
+    if(c>=best.c)return;
+    if(r===caps.length){
+      let cc=c;nb.forEach(x=>{cc+=x<cible?(cible-x)*5000:(x-cible)*100;});
+      if(cc<best.c)best={c:cc,tours:acc.map(t=>t.slice())};return;
+    }
+    for(const m of options[r]){
+      if(m.some(q=>dejaPris.has(q)))continue;
+      if(m.some(q=>nb[P[q].i]>cible||nb[P[q].j]>cible))continue;
+      const cm=m.reduce((s,q)=>s+P[q].cout,0)+(caps[r]-m.length)*(1+0.1*(caps.length-1-r)); // terrain vide : plutôt en fin de matinée
+      m.forEach(q=>{dejaPris.add(q);nb[P[q].i]++;nb[P[q].j]++;});
+      acc.push(m);dfs(r+1,c+cm,acc);acc.pop();
+      m.forEach(q=>{dejaPris.delete(q);nb[P[q].i]--;nb[P[q].j]--;});
+    }
+  })(0,0,[]);
+  // terrains : on limite les changements de gymnase (on part du gymnase de la poule)
+  const ou=eq.map(e=>e.gym),gymDe=t=>t.replace(/\s+\d+$/,'');
+  return (best.tours||[]).map((m,r)=>{
+    const libres=terrains[r];let mieux=null;
+    (function perm(k,usage,aff){
+      if(k===m.length){
+        const c=aff.reduce((s,ti,x)=>s+(ou[P[m[x]].i]!==gymDe(libres[ti])?1:0)+(ou[P[m[x]].j]!==gymDe(libres[ti])?1:0)+ti*0.01,0);
+        if(!mieux||c<mieux.c)mieux={c,aff:aff.slice()};return;
+      }
+      for(let ti=0;ti<libres.length;ti++){if(usage[ti])continue;usage[ti]=1;aff.push(ti);perm(k+1,usage,aff);aff.pop();usage[ti]=0;}
+    })(0,[],[]);
+    const res=m.map((q,x)=>[libres[mieux.aff[x]],eq[P[q].i],eq[P[q].j]]);
+    res.forEach(([t,a,b])=>{const g=gymDe(t);ou[eq.indexOf(a)]=g;ou[eq.indexOf(b)]=g;});
+    return res;
+  });
+}
+
 function noelTeam(src){
   if(!src)return null;
   if(src.r==='rank'){
@@ -1379,8 +1464,20 @@ function noelDejaJoue(a,b,saufId){
 // Si une revanche est inévitable, elle est gardée et signalée (m.rematch).
 function noelEviterRevanches(k1,k2){
   const m1=S.matchesP2.find(m=>m.key===k1),m2=S.matchesP2.find(m=>m.key===k2);
-  if(!m1||!m2||m1.saved||m2.saved||!m1.t1||!m1.t2||!m2.t1||!m2.t2)return;
-  const [a,b,c,d]=[m1.t1,m1.t2,m2.t1,m2.t2];
+  if(!m1||!m2)return;
+  // Les 4 équipes concernées viennent toujours des sources des deux matchs (vainqueurs ou perdants des quarts).
+  const quatre=[noelTeam(m1.src1),noelTeam(m1.src2),noelTeam(m2.src1),noelTeam(m2.src2)];
+  if(quatre.some(t=>!t))return;
+  if(m1.saved&&m2.saved)return;
+  // Un des deux matchs est déjà joué : l'autre prend obligatoirement les deux équipes restantes
+  // (sinon, après un échange, une équipe se retrouverait dans les deux matchs).
+  if(m1.saved||m2.saved){
+    const fait=m1.saved?m1:m2,autre=m1.saved?m2:m1;
+    const reste=quatre.filter(t=>t!==fait.t1&&t!==fait.t2);
+    if(reste.length===2){autre.t1=reste[0];autre.t2=reste[1];}
+    return;
+  }
+  const [a,b,c,d]=quatre;
   const cout=(x,y,u,v,deplacements)=>((noelDejaJoue(x,y,m1.id)?1:0)+(noelDejaJoue(u,v,m2.id)?1:0))*100+deplacements;
   const options=[[a,b,c,d,0],[a,d,c,b,2],[a,c,b,d,2]]
     .map(o=>({o,c:cout(...o)})).sort((x,y)=>x.c-y.c);
@@ -1401,14 +1498,19 @@ function buildNoelResultsHTML(){
   [['F',1],['P3',3],['P5',5],['P7',7]].forEach(([k,r])=>{const[w,l]=res(k);rows.push([r,w],[r+1,l]);});
   // consolante : équipes classées 5e à 7e de chaque poule
   const consIds=[];
-  S.standT1.forEach(g=>g.standings.slice(4,7).forEach(s=>consIds.push(s.teamId)));
-  const st={};consIds.forEach((id,i)=>{st[id]={id,pts:0,diff:0,order:i};});
+  S.standT1.forEach(g=>g.standings.slice(4).forEach(s=>consIds.push(s.teamId)));
+  const st={};consIds.forEach((id,i)=>{st[id]={id,pts:0,diff:0,joues:0,order:i};});
   S.matchesP2.filter(m=>m.cons&&m.saved).forEach(m=>{
     const a=st[m.t1],b=st[m.t2];if(!a||!b)return;
-    a.diff+=m.s1-m.s2;b.diff+=m.s2-m.s1;
+    a.diff+=m.s1-m.s2;b.diff+=m.s2-m.s1;a.joues++;b.joues++;
     if(m.s1>m.s2){a.pts+=3;b.pts+=1;}else{b.pts+=3;a.pts+=1;}
   });
-  Object.values(st).sort((x,y)=>y.pts-x.pts||y.diff-x.diff||x.order-y.order)
+  const cons=Object.values(st);
+  const nbJ=new Set(cons.map(s=>s.joues));
+  const memeNb=nbJ.size<=1;
+  const q=(s,v)=>s.joues?v/s.joues:0;
+  cons.sort(memeNb?(x,y)=>y.pts-x.pts||y.diff-x.diff||x.order-y.order
+                  :(x,y)=>q(y,y.pts)-q(x,x.pts)||q(y,y.diff)-q(x,x.diff)||x.order-y.order)
     .forEach((s,i)=>rows.push([9+i,s.id,s]));
   const champ=res('F')[0];
   let h='';
@@ -1423,7 +1525,7 @@ function buildNoelResultsHTML(){
     h+=`<tr><td><span class="rkb ${rc}">${r}</span></td><td>${nm(id)}</td></tr>`;
   });
   h+=`</tbody></table>
-    <div style="font-size:.74rem;color:var(--text-light);margin-top:8px">Places 9 à 14 : équipes de la consolante (2 matchs chacune), classées à la victoire (3 pts, défaite 1) puis à la différence de points.</div></div>`;
+    ${cons.length?`<div style="font-size:.74rem;color:var(--text-light);margin-top:8px">Places 9 à ${8+cons.length} : équipes de la consolante${memeNb?` (${[...nbJ][0]} match${[...nbJ][0]>1?'s':''} chacune), classées à la victoire (3 pts, défaite 1) puis à la différence de points`:`, classées aux points par match joué (victoire 3, défaite 1) puis à la différence par match, car elles n'ont pas toutes joué le même nombre de matchs`}.</div>`:''}</div>`;
   h+=buildStandingsHTML(S.standT1);
   return h;
 }
@@ -1683,7 +1785,17 @@ function buildBracketGlobalRanking(){
       }
     });
   }
+  // Perdants des tours plus anciens (1/8, 1/16…)
+  for(let r=nR-4;r>=0;r--){
+    rounds[r].filter(m=>m.saved&&m.loser).forEach(m=>ranked.push({teamId:m.loser,label:`Éliminée (${r===nR-4?'1/8':'tour '+(r+1)})`,sortKey:50-r}));
+  }
+  // Équipes restantes (non qualifiées hors consolante…) : dans l'ordre du classement de phase 1
+  if(ranked.length){
+    const deja=new Set(ranked.map(r=>r.teamId));
+    getRankedTeams().forEach((s,i)=>{if(!deja.has(s.teamId))ranked.push({teamId:s.teamId,label:'Non qualifiée',sortKey:1000+i});});
+  }
   if(!ranked.length)return'';
+  ranked.sort((a,b)=>a.sortKey-b.sortKey);
   // Dédoublonnage au cas où
   const seen=new Set();
   const unique=ranked.filter(r=>{if(seen.has(r.teamId))return false;seen.add(r.teamId);return true;});
@@ -1815,7 +1927,7 @@ function exportXLSX(){
       if(!m.t1||!m.t2||m.isBye)return;
       const t1=getT(m.t1),t2=getT(m.t2);
       const v=m.saved?(m.s1>m.s2?t1.name:m.s2>m.s1?t2.name:'Nul'):'';
-      rows.push([label,esc(m.poule||m.label||''),m.time,m.terrain,t1.name,m.saved?m.s1:'',m.saved?m.s2:'',t2.name,v]);
+      rows.push([label,m.poule||m.label||'',m.time,m.terrain,t1.name,m.saved?m.s1:'',m.saved?m.s2:'',t2.name,v]);
     });
     return rows;
   };
