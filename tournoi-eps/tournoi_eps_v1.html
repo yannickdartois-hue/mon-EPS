@@ -123,7 +123,7 @@ textarea{resize:vertical;min-height:76px}
 .mt{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:.92rem;color:var(--accent);min-width:44px;text-align:center;flex-shrink:0}
 .mtr{font-size:.7rem;font-weight:700;color:var(--text-light);background:var(--surface2);border-radius:4px;padding:2px 6px;text-transform:uppercase;letter-spacing:.04em;min-width:48px;text-align:center;flex-shrink:0}
 .mpb{font-family:'Rajdhani',sans-serif;font-size:.7rem;font-weight:700;padding:2px 6px;border-radius:4px;color:#fff;text-transform:uppercase;letter-spacing:.04em;flex-shrink:0}
-.mteams{flex:1;font-size:.86rem;font-weight:700;color:var(--text);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mteams{flex:1;font-size:.86rem;font-weight:700;color:var(--text);min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.3}
 .mteams .vs{font-weight:400;color:var(--text-light);font-size:.78rem}
 .sw{display:flex;align-items:center;gap:4px;flex-shrink:0}
 .ssep{font-family:'Rajdhani',sans-serif;font-weight:700;color:var(--text-light);font-size:.95rem;flex-shrink:0}
@@ -135,7 +135,8 @@ textarea{resize:vertical;min-height:76px}
 nav button.complete .snum{background:var(--green);color:#fff}
 nav button.complete .snum::after{content:'✓'}
 /* Bracket - noms tronqués proprement */
-.bm-team span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:110px}
+.bm-team span:first-child{min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+.bm-team{min-width:0}
 /* Chrono terrains */
 .chrono-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-bottom:14px}
 .chrono-card{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);padding:12px 14px;text-align:center;box-shadow:var(--shadow)}
@@ -147,7 +148,7 @@ nav button.complete .snum::after{content:'✓'}
 .chrono-card.running .chrono-time{color:var(--green)}
 .chrono-card.warning .chrono-time{color:var(--orange)}
 .chrono-card.finished .chrono-time{color:var(--red)}
-.chrono-match{font-size:.72rem;color:var(--text-light);margin-bottom:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chrono-match{font-size:.72rem;color:var(--text-light);margin-bottom:8px;white-space:normal;overflow-wrap:anywhere;line-height:1.3}
 .chrono-btns{display:flex;gap:5px;justify-content:center;flex-wrap:wrap}
 /* Classement live */
 .live-stand{margin-top:14px}
@@ -300,9 +301,10 @@ nav button.complete .snum::after{content:'✓'}
 .ec-vide{display:flex;align-items:center;justify-content:center;height:100%;font-size:1.4em;color:#5b6470;text-align:center}
 @media print{.ecran{display:none!important}}
 
-/* Écran étroit (téléphone) : équipes sur une ligne, scores dessous */
-@media(max-width:640px){
+/* Écran étroit (téléphone, iPad en portrait) : équipes sur une ligne, scores dessous */
+@media(max-width:900px){
   .match-row{flex-wrap:wrap}
+  .match-row:not(:has(.sw)){flex-wrap:nowrap}
   .match-row .mteams{flex:1 1 60%;white-space:normal}
   .match-row .sw{flex:1 1 100%;justify-content:center}
   .sbb{width:42px}.sbn{min-width:52px}
@@ -1069,7 +1071,7 @@ function renderPoulesT1(){
       const isSel=_selectedTeam&&_selectedTeam.teamId===tid;
       h+=`<div class="poule-team${isSel?' selected-for-move':''}" onclick="selectTeamForMove(event,'${tid}',${pi})">
         <span class="lvdot l${t.level}"></span>
-        <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.name)}</span>
+        <span style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(t.name)}</span>
         <span style="font-size:.7rem;color:var(--text-light);flex-shrink:0">N${t.level}</span>
       </div>`;
     });
