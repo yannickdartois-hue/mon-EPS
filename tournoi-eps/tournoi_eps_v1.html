@@ -731,9 +731,12 @@ function restoreUI(){
 }
 
 // ═══════════════════════════════════════════════ TEAMS
+// Noms d'équipe limités à 20 caractères (lisibles sur iPad et sur l'écran public)
+const NOM_MAX=20;
+function nomCourt(n){return [...String(n||'').trim()].slice(0,NOM_MAX).join('').trim();}
 function addTeam(name='',level=2){
   _tid++;
-  S.teams.push({id:'t'+_tid,name,level});
+  S.teams.push({id:'t'+_tid,name:nomCourt(name),level});
   renderTeams();
   // Ne pas sauvegarder ici pour éviter de corrompre pouleCfgs prématurément
 }
@@ -748,7 +751,7 @@ function setLevel(id,lv){
 // Fix #10 : cibler par ID, pas par index
 function updateTeamName(id,val){
   const t=S.teams.find(t=>t.id===id);
-  if(t)t.name=val;
+  if(t)t.name=nomCourt(val);
   // Pas de save() à chaque frappe - on sauvegarde sur blur
 }
 function saveTeamNames(){save();}
@@ -762,7 +765,7 @@ function renderTeams(){
   c.innerHTML=S.teams.map((t,i)=>`
     <div class="team-row">
       <span class="tnum">${i+1}</span>
-      <input type="text" value="${esc(t.name)}" placeholder="Nom de l'équipe"
+      <input type="text" value="${esc(t.name)}" placeholder="Nom (20 caractères max)" maxlength="20"
         oninput="updateTeamName('${t.id}',this.value)"
         onblur="saveTeamNames()">
       <div class="lvt">
@@ -786,7 +789,16 @@ function hideImport(){
 }
 function doImportText(){
   const lines=document.getElementById('importText').value.split('\n').map(l=>l.trim()).filter(Boolean);
-  lines.forEach(n=>addTeam(n,2));
+  let longs=0;
+  lines.forEach(l=>{
+    // Ligne collée depuis un tableur : « nom<TAB>niveau » (ou « nom;niveau »)
+    const c=l.split(/\t|;/).map(x=>x.trim());
+    const niv=c.length>1&&/^(1|N1|Niv\.?\s*1)$/i.test(c[c.length-1])?1:2;
+    const nom=c.length>1&&/^(1|2|N[12]|Niv\.?\s*[12])$/i.test(c[c.length-1])?c.slice(0,-1).join(' '):c.join(' ');
+    if([...nom].length>NOM_MAX)longs++;
+    addTeam(nom,niv);
+  });
+  if(longs)alert(`${longs} nom(s) raccourci(s) à ${NOM_MAX} caractères. Tu peux les retoucher dans la liste.`);
   document.getElementById('importText').value='';
   hideImport();save();
 }
@@ -846,7 +858,7 @@ function processImportFile(file){
       const lvlKey=lvlKeys.find(k=>k in firstRow)||null;
 
       _importedRows=rows.filter(r=>r[nomKey]&&String(r[nomKey]).trim()).map(r=>({
-        name:String(r[nomKey]).trim(),
+        name:nomCourt(r[nomKey]),long:[...String(r[nomKey]).trim()].length>NOM_MAX,
         level:lvlKey&&(r[lvlKey]==='1'||r[lvlKey]==='Niv.1'||r[lvlKey]==='N1')?1:2
       }));
 
@@ -856,7 +868,7 @@ function processImportFile(file){
       const prev=document.getElementById('importPreview');
       let h=`<table><thead><tr><th>#</th><th>Nom</th><th>Niveau</th></tr></thead><tbody>`;
       _importedRows.forEach((r,i)=>h+=`<tr><td>${i+1}</td><td>${esc(r.name)}</td><td>N${r.level}</td></tr>`);
-      h+=`</tbody></table><div style="font-size:.74rem;color:var(--text-light);margin-top:6px">${_importedRows.length} équipe(s) détectée(s)</div>`;
+      h+=`</tbody></table><div style="font-size:.74rem;color:var(--text-light);margin-top:6px">${_importedRows.length} équipe(s) détectée(s)${_importedRows.some(r=>r.long)?` · ${_importedRows.filter(r=>r.long).length} nom(s) raccourci(s) à ${NOM_MAX} caractères`:''}</div>`;
       prev.innerHTML=h;
       document.getElementById('importFileActions').style.display='flex';
     }catch(err){alert('Erreur de lecture du fichier : '+err.message);}
@@ -915,6 +927,7 @@ function genTournoi(){
   const sp=document.getElementById('sportSelect').value;
   if(nbP>teams.length){alert('Plus de poules que d\'équipes !');return;}
   if(!S.pouleCfgs||S.pouleCfgs.length!==nbP)renderPouleCfg();
+  if(S.pouleCfgs.length===1){S.pouleCfgs[0].size=teams.length;renderPouleCfg();}
   const totalCfg=S.pouleCfgs.reduce((s,c)=>s+(+c.size),0);
   if(totalCfg!==teams.length){
     // équipes absentes ou en plus : on propose de répartir automatiquement (mêmes poules, tailles équilibrées)
@@ -1515,7 +1528,7 @@ function buildSysOptions(mode,nbTeams){
   }
   if(mode==='poules'){
     h+=`<label>Nombre de poules Phase 2</label>
-    <div class="qual-row">${[2,3,4,5,6].filter(n=>n<=nbTeams).map(n=>`<span class="qual-badge ${S.p2Config.nbP2===n?'active':''}" onclick="S.p2Config.nbP2=${n};save();renderP2Setup()">${n}</span>`).join('')}</div>`;
+    <div class="qual-row">${[2,3,4,5,6].filter(n=>n*2<=nbTeams).map(n=>`<span class="qual-badge ${S.p2Config.nbP2===n?'active':''}" onclick="S.p2Config.nbP2=${n};save();renderP2Setup()">${n}</span>`).join('')}</div>`;
   }
   if(mode==='crossed'||mode==='elim'){
     const opts=mode==='crossed'?[2,4,8,16].filter(n=>n<=nbTeams):[4,8,16].filter(n=>n<=nbTeams);
@@ -1554,7 +1567,7 @@ function genPhase2(){
   const lastT1=S.matchesT1[S.matchesT1.length-1];
   const p2Start=m2t(t2m(lastT1.time)+S.cfg.matchDuration+15);
   if(S.p2Mode==='poules'){
-    const nbP2=S.p2Config.nbP2||3;
+    const nbP2=S.p2Config.nbP2||Math.max(1,Math.min(3,Math.floor(ranked.length/2)));
     S.poulesP2=buildPoulesFromRanked(ranked,nbP2);
     S.matchesP2=buildMatches(S.poulesP2,p2Start,+S.cfg.matchDuration,+S.cfg.breakDuration,S.cfg.nbTerrains,'P2');
     S.bracket=null;

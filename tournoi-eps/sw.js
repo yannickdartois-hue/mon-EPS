@@ -1,7 +1,7 @@
 /* Tournoi EPS — hors ligne. La page est redemandée à GitHub à chaque ouverture si le réseau répond
    (3 s max, sans reprendre une copie gardée par le navigateur) ; sinon elle s'ouvre depuis l'appareil.
    Les autres fichiers sont servis depuis l'appareil et mis à jour en arrière-plan. */
-const CACHE='tournoi-eps-v2.03';
+const CACHE='tournoi-eps-v2.13';
 // Toutes les applis partagent le même stockage (même adresse github.io) : on n'efface QUE les anciennes versions de CETTE appli.
 const MES_CACHES=/^tournoi-eps-v\d+(?:\.\d+)?$/;
 const SHELL=['./','index.html','tournoi_eps_v1.html','test-tournoi.html','eps-maj.js','manifest.webmanifest',
