@@ -10,10 +10,10 @@ const DANSE=SEANCES.map(S=>({id:S.id.toLowerCase(),pronote:S.pronote,n:S.id,titl
 const DA_OUTILS=[['tirage','Tirage au sort','thème, procédé, espace'],['porters','Portés','ceux de la séance, sécurité'],['procedes','Procédés','unisson, cascade, canon…'],['leviers','Effets sur le public','émotion, rire, spectaculaire, danger'],
   ['cartes','Cartes à piocher','relancer un groupe bloqué'],['parametres','Transformer un geste','du quotidien au dansé'],['oeuvres','Partir d’une œuvre','un point de départ'],
   ['echauff','Échauffements','guidé et autonome'],['banque','Situations de rechange','quand un exercice ne marche pas'],['diff','Adapter au groupe','peur, aisance, dispense'],
-  ['eval','Grille sur 20','critères et degrés'],['notation','Saisir les notes','et export CSV'],['passages','Organiser les passages','public et fiche spectateur'],['miroir','Miroir vidéo','se revoir en différé'],
+  ['eval','Grille sur 20','critères et degrés'],['notation','Groupe qui passe','noter S7 et S8'],['observer','Observer','AFL2 et AFL3 en 2 touches'],['synthese','Notes et export','CSV, sauvegarde'],['classe','Classe et groupes','liste Pronote, groupes'],['passages','Organiser les passages','public et fiche spectateur'],['miroir','Miroir vidéo','se revoir en différé'],
   ['securite','Sécurité','règles, prises, rôles'],['figdyn','Figures d’acrosport','code A à D'],['sources','Sources','pour préparer']];
 const daO=id=>DA_OUTILS.find(o=>o[0]===id);
-const DA_JOUR={S1:['porters','securite','echauff'],S2:['porters','tirage','procedes'],S3:['porters','procedes','passages'],S4:['tirage','porters','leviers'],S5:['tirage','porters','procedes'],S6:['echauff','miroir','passages'],S7:['notation','eval','passages'],S8:['notation','eval','passages']};
+const DA_JOUR={S1:['porters','securite','classe','observer'],S2:['porters','tirage','classe','observer'],S3:['porters','procedes','observer'],S4:['tirage','porters','leviers','observer'],S5:['tirage','porters','procedes','observer'],S6:['echauff','miroir','observer'],S7:['notation','observer','passages'],S8:['notation','synthese','passages']};
 /* séance ouverte à l'écran de cours (J et sea viennent d'ecran.js) */
 const daSea=()=>{try{return sea(J.c,J.id)}catch(e){return null}};
 document.addEventListener('click',e=>{if(!e.target.closest('#btOutils'))return;
@@ -32,7 +32,7 @@ const APP={
   outils:[{get titre(){return 'Pour '+(daSea()||{n:'la séance'}).n},get items(){const s=daSea(),L=DA_JOUR[s?s.n:'S1'];return L.map(id=>DA_OUTILS.find(o=>o[0]===id))}},
           {titre:'Séances',items:['echauff','banque','diff'].map(daO)},
           {titre:'Créer',items:['tirage','porters','procedes','leviers','cartes','parametres','oeuvres'].map(daO)},
-          {titre:'Évaluer',items:['eval','notation','passages','miroir'].map(daO)},
+          {titre:'Évaluer',items:['notation','observer','synthese','classe','eval','passages','miroir'].map(daO)},
           {titre:'Préparer',items:['securite','figdyn','sources'].map(daO)}],
   urlOutil:id=>{const s=daSea();return APP.old+'#tab-'+id+(s?'-'+s.n:'')},
   racc:[[/tir(er|age)/i,'tirage','Tirage au sort'],[/\bATR\b|renversement|redressement/i,'figdyn','Figures dynamiques'],[/\bP\d{1,2}\b|porter/i,'porters','Répertoire des porters'],[/unisson|miroir|cascade|canon|question-réponse|accumulation|lâcher/i,'procedes','Frises des procédés'],[/focale|émotion|danger|spectaculaire/i,'leviers','Les focales'],[/échauffement autonome|fiche d’échauffement/i,'echauff','Fiche d’échauffement'],[/spectateur|grille|jumeau|jumelés/i,'passages','Fiche spectateur']],
