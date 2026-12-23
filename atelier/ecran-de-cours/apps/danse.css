@@ -47,3 +47,5 @@
 /* Danse : schémas (styles injectés par danse-donnees.js), pastille du mode de passage */
 .passage{display:inline-grid;place-items:center;font:700 max(14px,var(--fs-min,15px)) var(--t);padding:4px 10px;border-radius:999px;background:var(--ligne-pale);color:var(--ligne-fonce)}
 .dz{margin-top:4px}
+.da-plus>summary::-webkit-details-marker{display:none}
+.da-plus>summary{cursor:pointer;gap:10px;list-style:none;border:1.5px solid var(--trait);background:var(--craie);border-radius:14px;padding:0 16px;margin-top:16px;min-height:56px;display:flex;align-items:center;font:800 19px var(--d)}
