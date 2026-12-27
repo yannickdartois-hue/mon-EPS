@@ -42,7 +42,7 @@ body.niv-s{--niv:var(--c-s);--niv-pale:var(--c-s-pale)}
 .legende .pt{width:24px;border-top:2.5px dashed currentColor}
 .legende .tr{width:24px;border-top:3px solid currentColor}
 .legende .num{width:18px;height:18px;border-radius:50%;background:#F2A900;color:#172033;font:800 max(12px,var(--fs-min,15px))/18px var(--d);text-align:center;font-style:normal}
-.schema-step{background:#fff;border-radius:14px;padding:10px;color:#172033;--chip:#EEF1F5;--line:#D9DEE5;--muted:#5B6675;--accent:#7C3AED;--surface:#fff;font-family:var(--t)}
+.schema-step{background:#fff;border-radius:14px;padding:10px;color:#172033;--chip:#EEF1F5;--line:#D9DEE5;--muted:#5B6675;--accent:#7C3AED;--surface:#fff;--pD:#2563eb;--pG:#ea580c;--warn:#ea580c;font-family:var(--t)}
 .schema-step svg{max-width:100%;height:auto;display:block;margin:0 auto}
 .sv-step{fill:var(--chip);stroke:var(--muted);stroke-width:1.2}
 .sv-step.off{opacity:.35}
